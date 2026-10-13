@@ -1,0 +1,18 @@
+{% extends "hospital/base.html" %}
+{% block title %}Staff Login | Tirunelveli Healthcare{% endblock %}
+{% block content %}
+<div class="wrap" style="max-width:420px">
+  <div class="card">
+    <h2>Staff login</h2>
+    <p class="muted">Doctors, nurses, receptionists and admins of a registered hospital.</p>
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+    <form method="post" autocomplete="off">
+      {% csrf_token %}
+      <label for="u">Username</label><input id="u" name="username" required autofocus>
+      <label for="p">Password</label><input id="p" name="password" type="password" required>
+      <button class="btn" style="margin-top:14px;width:100%" type="submit">Log in</button>
+    </form>
+    <p class="muted" style="margin-top:12px">Accounts are created by the hospital admin. Contact your administrator for access.</p>
+  </div>
+</div>
+{% endblock %}

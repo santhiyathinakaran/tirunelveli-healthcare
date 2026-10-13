@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ta"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tamil voice test</title>
+<style>
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:#f1f5f9;margin:0;padding:20px;color:#1e293b}
+.box{max-width:640px;margin:0 auto;background:#fff;border-radius:12px;padding:22px;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+h2{color:#0284c7;margin-bottom:6px}
+textarea{width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:15px;margin:10px 0}
+button{background:#0284c7;color:#fff;border:0;border-radius:8px;padding:11px 20px;font-weight:bold;font-size:15px;cursor:pointer}
+.ok{background:#dcfce7;color:#166534;padding:12px;border-radius:8px;margin:12px 0}
+.bad{background:#fee2e2;color:#991b1b;padding:12px;border-radius:8px;margin:12px 0;line-height:1.6}
+ul{margin:8px 0 0 20px;font-size:13px}
+a{color:#0284c7}
+</style></head><body><div class="box">
+<h2>&#128266; தமிழ் குரல் சோதனை (Tamil voice test)</h2>
+<p style="font-size:13px;color:#64748b">இந்த உலாவியில் தமிழ் குரல் உள்ளதா என்று இங்கே சோதிக்கலாம். SOS குரலும் இதே உலாவியின் குரலைத்தான் பயன்படுத்தும்.</p>
+<div id="result"></div>
+<textarea id="txt" rows="3">அவசர உதவி கோரப்பட்டுள்ளது. தெரியாமல் அழுத்தியிருந்தால் கேன்சல் பண்ணுங்க.</textarea>
+<button type="button" id="play">&#9654; தமிழில் ஒலிக்கச் செய்</button>
+<p style="margin-top:14px;font-size:13px"><b>உங்கள் உலாவியில் உள்ள குரல்கள்:</b></p>
+<ul id="list"></ul>
+<p style="margin-top:16px;font-size:13px"><a href="/">&larr; முகப்புப் பக்கம்</a></p>
+</div>
+<script>
+var voices=[];
+function isTa(v){return v.lang&&v.lang.toLowerCase().replace('_','-').indexOf('ta')===0;}
+function refresh(){
+  if(!('speechSynthesis' in window)){document.getElementById('result').innerHTML='<div class="bad">இந்த உலாவி குரல் வசதியை ஆதரிக்கவில்லை. Microsoft Edge அல்லது Google Chrome பயன்படுத்தவும்.</div>';return;}
+  voices=window.speechSynthesis.getVoices()||[];
+  var ta=voices.filter(isTa),r=document.getElementById('result');
+  if(!voices.length){r.innerHTML='<div class="bad">குரல்கள் இன்னும் ஏற்றப்படுகின்றன... சில வினாடிகள் கழித்து பக்கத்தை Refresh செய்யவும்.</div>';}
+  else if(ta.length){r.innerHTML='<div class="ok">&#9989; தமிழ் குரல் உள்ளது: <b>'+ta.map(function(v){return v.name;}).join(', ')+'</b><br>SOS மற்றும் AI குரல் தமிழில் பேசும்.</div>';}
+  else{r.innerHTML='<div class="bad">&#10060; இந்த உலாவியில் தமிழ் குரல் இல்லை.<br><b>தீர்வு 1:</b> <b>Microsoft Edge</b>-ல் இந்த பக்கத்தைத் திறக்கவும் (அதில் தமிழ் குரல் உண்டு).<br><b>தீர்வு 2:</b> Windows Settings &rarr; Time &amp; language &rarr; Speech &rarr; Add voices &rarr; Tamil (India) நிறுவி, உலாவியை முழுவதும் மூடி மீண்டும் திறக்கவும்.</div>';}
+  document.getElementById('list').innerHTML=voices.map(function(v){return '<li'+(isTa(v)?' style="color:#166534;font-weight:bold"':'')+'>'+v.name+' ('+v.lang+')</li>';}).join('')||'<li>-</li>';
+}
+refresh();
+if('speechSynthesis' in window)window.speechSynthesis.onvoiceschanged=refresh;
+document.getElementById('play').addEventListener('click',function(){
+  if(!('speechSynthesis' in window))return;
+  var synth=window.speechSynthesis;synth.cancel();
+  var u=new SpeechSynthesisUtterance(document.getElementById('txt').value);
+  u.lang='ta-IN';u.rate=0.95;u.volume=1;
+  var v=(synth.getVoices()||[]).find(isTa);if(v)u.voice=v;
+  setTimeout(function(){synth.speak(u);},60);
+});
+</script></body></html>

@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tirunelveli Healthcare | Smart OPD, Pre-Booking &amp; Virtual Clinic</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif;}
+body{background:#f1f5f9;color:#1e293b;}
+/* NAVBAR */
+.navbar{background:#0284c7;color:white;padding:14px 5%;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:10px;}
+.logo h1{font-size:20px;}
+.nav-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.nav-btn{background:#f59e0b;color:#000;text-decoration:none;padding:8px 14px;border-radius:6px;font-weight:bold;font-size:13px;}
+.nav-btn-cancel{background:#ef4444;color:white;border:none;padding:8px 14px;border-radius:6px;font-weight:bold;font-size:13px;cursor:pointer;}
+.nav-btn-admin{background:#dc2626;color:white;text-decoration:none;padding:8px 14px;border-radius:6px;font-weight:bold;font-size:13px;}
+.nav-btn-startcall{background:#0891b2;color:white;border:none;padding:8px 14px;border-radius:6px;font-weight:bold;font-size:13px;cursor:pointer;}
+/* HERO */
+.hero{background:linear-gradient(135deg,#0284c7,#0369a1);color:white;text-align:center;padding:35px 20px;}
+.hero h2{font-size:28px;margin-bottom:8px;}
+/* CONTAINER & FILTER */
+.container{width:92%;max-width:1100px;margin:20px auto;}
+.filter-card{background:white;padding:18px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,0.05);display:flex;gap:15px;flex-wrap:wrap;}
+.filter-group{flex:1;min-width:240px;}
+.filter-group label{display:block;font-size:13px;font-weight:bold;color:#0284c7;margin-bottom:6px;}
+.filter-group select{width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:6px;font-size:14px;}
+.hosp-bar{background:white;border-radius:10px;padding:10px 16px;margin-top:16px;font-size:13px;color:#334155;box-shadow:0 2px 6px rgba(0,0,0,0.04);display:none;}
+.hint-card{grid-column:1/-1;text-align:center;padding:40px;background:white;border-radius:10px;color:#64748b;}
+.doc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;margin-top:25px;}
+.doc-card{background:white;border-radius:10px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.06);border:1px solid #e2e8f0;text-align:center;padding:18px;}
+.doc-card h3{font-size:17px;color:#0f172a;}
+.doc-spec{color:#0284c7;font-weight:bold;font-size:13px;margin:4px 0;}
+.status-pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:bold;margin:6px 0;}
+.status-online{background:#dcfce7;color:#15803d;}
+.status-busy{background:#fef3c7;color:#b45309;}
+.btn-group-card{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
+.btn-instant{width:100%;padding:9px;background:#0284c7;color:white;border:none;border-radius:6px;font-weight:bold;cursor:pointer;}
+.btn-prebook{width:100%;padding:9px;background:#7c3aed;color:white;border:none;border-radius:6px;font-weight:bold;cursor:pointer;}
+.btn-virtual-prebook{width:100%;padding:9px;background:#059669;color:white;border:none;border-radius:6px;font-weight:bold;cursor:pointer;}
+/* MODALS */
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.65);z-index:1000;justify-content:center;align-items:center;padding:15px;}
+.modal-box{background:white;width:100%;max-width:520px;border-radius:12px;overflow:hidden;}
+.modal-head{background:#0284c7;color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;}
+.modal-body{padding:20px;max-height:80vh;overflow-y:auto;}
+.form-item{margin-bottom:12px;}
+.form-item label{display:block;font-size:13px;font-weight:bold;color:#334155;margin-bottom:4px;}
+.form-item input,.form-item select{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;}
+.btn-submit{width:100%;padding:12px;background:#16a34a;color:white;border:none;border-radius:6px;font-weight:bold;cursor:pointer;margin-top:6px;}
+.btn-submit:disabled{background:#94a3b8;cursor:wait;}
+.prebook-indicator{background:#f5f3ff;border:1.5px solid #ddd6fe;color:#6d28d9;padding:10px;border-radius:6px;margin-bottom:12px;font-size:13px;}
+.info-box{background:#eff6ff;padding:12px;border-radius:6px;margin-bottom:14px;font-size:14px;line-height:1.6;}
+.err-box{background:#fee2e2;color:#b91c1c;padding:9px 12px;border-radius:6px;font-size:13px;margin:10px 0;display:none;}
+.ok-box{background:#dcfce7;color:#166534;padding:12px;border-radius:8px;margin:10px 0;font-size:14px;line-height:1.6;}
+.cancel-modal-head{background:#dc2626;color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;}
+.btn-cancel-submit{width:100%;padding:12px;background:#dc2626;color:white;border:none;border-radius:6px;font-weight:bold;cursor:pointer;margin-top:10px;}
+.btn-join{display:inline-block;background:#16a34a;color:white;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:bold;margin-top:8px;}
+/* EMERGENCY SOS */
+.floating-sos-btn{position:fixed;bottom:25px;right:25px;background:#dc2626;color:white;padding:14px 22px;border-radius:50px;font-weight:bold;font-size:15px;box-shadow:0 6px 20px rgba(220,38,38,0.45);border:2px solid white;cursor:pointer;z-index:9999;display:flex;align-items:center;gap:8px;animation:sosPulse 1.6s infinite;}
+@keyframes sosPulse{0%{transform:scale(1);}70%{transform:scale(1.05);}100%{transform:scale(1);}}
+.safety-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(15,23,42,0.92);z-index:10000;justify-content:center;align-items:center;padding:15px;}
+.safety-box{background:white;width:100%;max-width:480px;border-radius:14px;overflow:hidden;text-align:center;box-shadow:0 15px 40px rgba(0,0,0,0.4);border-top:6px solid #dc2626;max-height:94vh;overflow-y:auto;}
+.safety-header{background:#fef2f2;padding:18px;}
+.safety-header h3{color:#dc2626;font-size:20px;}
+.safety-body{padding:22px;}
+.timer-circle{font-size:36px;font-weight:900;color:#dc2626;margin:8px 0;}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;}
+.btn-cancel{background:#64748b;color:white;padding:12px;border:none;border-radius:8px;font-weight:bold;cursor:pointer;}
+.btn-confirm{background:#dc2626;color:white;padding:12px;border:none;border-radius:8px;font-weight:bold;cursor:pointer;}
+.problem-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+.btn-problem{background:#f8fafc;border:1.5px solid #cbd5e1;padding:12px 8px;border-radius:8px;font-weight:bold;font-size:12px;cursor:pointer;text-align:center;}
+.btn-problem:hover{border-color:#dc2626;background:#fef2f2;}
+.btn-problem:disabled{opacity:.5;cursor:wait;}
+.offline-card{background:#f8fafc;border:1px dashed #94a3b8;border-radius:8px;padding:12px;margin-top:16px;text-align:left;}
+.offline-card h4{font-size:12px;color:#0f172a;margin-bottom:6px;}
+.tollfree-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:12px;}
+.call-link{background:#16a34a;color:white;text-decoration:none;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:bold;}
+.radar-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(15,23,42,0.95);z-index:10001;justify-content:center;align-items:center;padding:15px;}
+.radar-box{background:#0f172a;color:white;width:100%;max-width:620px;border-radius:14px;overflow:hidden;border:1px solid #334155;max-height:96vh;overflow-y:auto;}
+.radar-head{background:#dc2626;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;}
+.radar-body{padding:20px;}
+.first-aid-banner{background:#450a0a;border:1px solid #ef4444;border-radius:8px;padding:12px;margin-top:12px;font-size:13px;color:#fecaca;line-height:1.6;}
+#realLeafletMap{height:260px;width:100%;border-radius:10px;border:1px solid #475569;margin-bottom:12px;}
+.trk-status{border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px;background:#14532d;color:#bbf7d0;}
+.trk-status.cancelled{background:#7f1d1d;color:#fecaca;}
+.trk-info{background:#1e293b;border-radius:8px;padding:12px;font-size:13px;line-height:1.7;}
+.btn-cancel-sos{width:100%;padding:12px;background:#dc2626;color:white;border:2px solid #fecaca;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:12px;}
+.btn-cancel-sos:disabled{opacity:.6;cursor:wait;}
+/* FIRST AID SIDE WIDGET */
+.fa-widget{position:fixed;right:14px;top:50%;transform:translateY(-50%);width:218px;background:#fff;border:2px solid #dc2626;border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,0.22);z-index:900;overflow:hidden;}
+.fa-head{background:#dc2626;color:white;padding:7px 10px;font-size:12px;font-weight:bold;display:flex;justify-content:space-between;align-items:center;}
+.fa-head button{background:none;border:none;color:white;font-size:16px;cursor:pointer;line-height:1;}
+.fa-body{height:150px;position:relative;background:#fff7ed;}
+.fa-body iframe,.fa-body video{width:100%;height:100%;border:0;display:block;background:#000;}
+.fa-step{position:absolute;inset:0;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;transition:opacity .6s;}
+.fa-step.on{opacity:1;}
+.fa-step .em{font-size:40px;margin-bottom:6px;}
+.fa-step .tx{font-size:13px;font-weight:bold;color:#7c2d12;line-height:1.45;}
+.fa-dots{position:absolute;bottom:5px;left:0;right:0;text-align:center;}
+.fa-dots i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#fdba74;margin:0 2px;}
+.fa-dots i.on{background:#dc2626;}
+.fa-foot{padding:5px 8px;font-size:11px;color:#64748b;text-align:center;background:#fff;}
+.fa-widget.min .fa-body,.fa-widget.min .fa-foot{display:none;}
+@media(max-width:900px){.fa-widget{display:none;}}
+/* CHAT */
+.floating-chat-btn{position:fixed;bottom:25px;left:25px;background:#0284c7;color:white;padding:12px 18px;border-radius:50px;font-weight:bold;font-size:14px;box-shadow:0 6px 18px rgba(2,132,199,0.4);border:2px solid white;cursor:pointer;z-index:9998;display:flex;align-items:center;gap:8px;}
+.chat-window{display:none;position:fixed;bottom:85px;left:25px;width:380px;max-width:94vw;height:490px;max-height:80vh;background:white;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,0.25);border:1px solid #cbd5e1;z-index:9999;flex-direction:column;overflow:hidden;}
+.chat-header{background:#0284c7;color:white;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;}
+.chat-body{flex:1;padding:14px;overflow-y:auto;background:#f8fafc;display:flex;flex-direction:column;gap:10px;}
+.chat-bubble{max-width:85%;padding:9px 12px;border-radius:10px;font-size:13px;line-height:1.5;white-space:pre-wrap;}
+.chat-bot{background:#e2e8f0;color:#0f172a;align-self:flex-start;}
+.chat-user{background:#0284c7;color:white;align-self:flex-end;}
+.chat-footer{padding:10px;display:flex;gap:6px;border-top:1px solid #e2e8f0;background:white;align-items:center;}
+.chat-input{flex:1;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;outline:none;min-width:0;}
+.chat-mic-btn{background:#f59e0b;color:white;border:none;padding:8px 12px;border-radius:6px;cursor:pointer;font-size:15px;}
+.chat-mic-btn.live{background:#dc2626;}
+.chat-send-btn{background:#0284c7;color:white;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;}
+.chat-voice-toggle{font-size:11px;color:#64748b;display:flex;align-items:center;gap:4px;padding:4px 10px;}
+/* VOICE HINT + TOAST */
+#voiceHint{display:none;position:fixed;top:70px;left:50%;transform:translateX(-50%);max-width:92%;width:520px;background:#7f1d1d;color:#fff;padding:12px 16px;border-radius:10px;font-size:13px;line-height:1.5;z-index:20000;box-shadow:0 8px 24px rgba(0,0,0,.4);}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;z-index:20000;display:none;max-width:90%;}
+</style>
+</head>
+<body>
+
+<div id="voiceHint"></div>
+<div id="toast"></div>
+
+<nav class="navbar">
+  <div class="logo"><h1>🏥 Tirunelveli Healthcare Grid</h1></div>
+  <div class="nav-controls">
+    <button class="nav-btn-startcall" id="navStartCall" type="button">▶ Start Booked Video Call</button>
+    <button class="nav-btn-cancel" id="navCancel" type="button">❌ Cancel Booking</button>
+    <a href="/token/" class="nav-btn">🎫 Track Token</a>
+    <a href="/staff/" class="nav-btn-admin">🏥 Staff Portal</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <h2>Smart OPD: Instant Queue, Advance Pre-Booking &amp; Virtual Telehealth</h2>
+  <p>Connecting 40 Tirunelveli Hospitals with Real-Time Updates</p>
+</div>
+
+<div class="container">
+  <div class="filter-card">
+    <div class="filter-group">
+      <label for="hospSelect">🏥 1. Select Hospital (40 Tirunelveli Facilities)</label>
+      <select id="hospSelect"><option value="">-- மருத்துவமனையைத் தேர்ந்தெடுக்கவும் --</option></select>
+    </div>
+    <div class="filter-group">
+      <label for="deptSelect">🩺 2. Select Medical Department</label>
+      <select id="deptSelect"><option value="">-- துறையைத் தேர்ந்தெடுக்கவும் --</option></select>
+    </div>
+  </div>
+  <div class="hosp-bar" id="hospBar"></div>
+  <div class="doc-grid" id="doctorContainer"></div>
+</div>
+
+<!-- BOOKING MODAL -->
+<div class="modal-overlay" id="bookingModal">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="modalTitle">Confirm Consultation</h3>
+      <button type="button" data-close="bookingModal" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">✕</button></div>
+    <div class="modal-body">
+      <div id="bkForm">
+        <div id="prebookBanner" class="prebook-indicator" style="display:none;">📅 <b id="prebookText">Advance Slot Reservation:</b></div>
+        <div class="info-box">
+          <p>🏥 <b>Hospital:</b> <span id="mHosp">-</span></p>
+          <p>👨‍⚕️ <b>Doctor:</b> <span id="mDoc">-</span></p>
+          <p>🩺 <b>Department:</b> <span id="mDept">-</span></p>
+          <p>📡 <b>Mode:</b> <span id="mMode" style="color:#0284c7;font-weight:bold;">Instant OPD Visit</span></p>
+          <p>💰 <b>Fee:</b> <span id="mFee">-</span> <span style="font-size:11px;color:#64748b;">(demo payment, no real money)</span></p>
+        </div>
+        <div class="form-item"><label for="pName">Patient Full Name *</label><input type="text" id="pName" placeholder="e.g. Ramesh Kumar" maxlength="150"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-item"><label for="pAge">Age *</label><input type="number" id="pAge" min="0" max="120" placeholder="Age"></div>
+          <div class="form-item"><label for="pPhone">Phone Number *</label><input type="tel" id="pPhone" maxlength="13" placeholder="10-digit number"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" id="slotRow">
+          <div class="form-item"><label for="pDate">Appointment Date *</label><input type="date" id="pDate"></div>
+          <div class="form-item"><label for="pSlot">Preferred Time Slot *</label><select id="pSlot"></select></div>
+        </div>
+        <div class="err-box" id="bkErr"></div>
+        <button type="button" class="btn-submit" id="btnSubmitConsult">Confirm Appointment &amp; Issue Token ➔</button>
+      </div>
+      <div id="bkDone" style="display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CANCEL BOOKING MODAL -->
+<div class="modal-overlay" id="cancelModal">
+  <div class="modal-box">
+    <div class="cancel-modal-head"><h3>❌ முன்பதிவை ரத்து செய் (Cancel Appointment)</h3>
+      <button type="button" data-close="cancelModal" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">✕</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:#64748b;margin-bottom:12px;">Token ID மற்றும் பதிவு செய்த மொபைல் எண்ணை உள்ளிடவும்:</p>
+      <div class="form-item"><label for="cTok">Token ID *</label><input type="text" id="cTok" placeholder="e.g. TNV-A1B2C3" maxlength="20" style="text-transform:uppercase"></div>
+      <div class="form-item"><label for="cPhone">Mobile Number *</label><input type="tel" id="cPhone" maxlength="13" placeholder="10-digit number"></div>
+      <div class="err-box" id="cErr"></div><div id="cOk"></div>
+      <button type="button" class="btn-cancel-submit" id="cGo">முன்பதிவை ரத்து செய்க</button>
+    </div>
+  </div>
+</div>
+
+<!-- START BOOKED VIDEO CALL MODAL -->
+<div class="modal-overlay" id="callModal">
+  <div class="modal-box">
+    <div class="modal-head" style="background:#0891b2;"><h3>▶ Start Booked Video Call</h3>
+      <button type="button" data-close="callModal" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">✕</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:#64748b;margin-bottom:12px;">உங்கள் Token ID-ஐ உள்ளிடவும். வீடியோ ஆலோசனை நாளன்று இணைப்பு கிடைக்கும்.</p>
+      <div class="form-item"><label for="vTok">Token ID *</label><input type="text" id="vTok" placeholder="e.g. TNV-A1B2C3" maxlength="20" style="text-transform:uppercase"></div>
+      <div class="err-box" id="vErr"></div><div id="vOut"></div>
+      <button type="button" class="btn-submit" id="vGo" style="background:#0891b2;">Check &amp; Join</button>
+    </div>
+  </div>
+</div>
+
+<!-- FIRST AID SIDE WIDGET -->
+<div class="fa-widget" id="faWidget">
+  <div class="fa-head"><span>🩹 முதலுதவி: விபத்து</span><button type="button" id="faToggle" title="சிறிதாக்கு">–</button></div>
+  <div class="fa-body" id="faBody"></div>
+  <div class="fa-foot">இது பொது அறிவுரை. உடனே 108 அழைக்கவும்.</div>
+</div>
+
+<!-- EMERGENCY SOS -->
+<button class="floating-sos-btn" id="sosBtn" type="button">🚨 Emergency SOS (108)</button>
+
+<div class="safety-modal" id="safetyModal">
+  <div class="safety-box">
+    <div class="safety-header"><h3>⚠️ அவசர உதவி (Emergency SOS)</h3></div>
+    <div class="safety-body">
+      <div style="font-size:34px;">🔊 🚨</div>
+      <p style="font-size:15px;line-height:1.6;margin-top:8px;"><b>குரல் எச்சரிக்கை:</b><br>
+        <i style="color:#0284c7;font-weight:bold;">"அவசர உதவி கோரப்பட்டுள்ளது. தெரியாமல் அழுத்தியிருந்தால் கேன்சல் பண்ணுங்க."</i></p>
+      <div class="timer-circle" id="countdown">10</div>
+      <p style="font-size:13px;color:#dc2626;font-weight:bold;">10 வினாடிகளில் ஆம்புலன்ஸ் கோரிக்கை தொடங்கும்...</p>
+      <div class="action-grid">
+        <button type="button" class="btn-cancel" id="sosCancel1">✕ ரத்து செய்க (Cancel)</button>
+        <button type="button" class="btn-confirm" id="sosGo">✓ ஆம், ஆம்புலன்ஸ் தேவை</button>
+      </div>
+      <div class="offline-card"><h4>📞 நேரடியாக அழைக்க:</h4>
+        <div class="tollfree-row"><span>108 அவசர ஆம்புலன்ஸ்</span><a href="tel:108" class="call-link">📞 108</a></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="safety-modal" id="problemModal">
+  <div class="safety-box" style="border-top-color:#0284c7;">
+    <div class="safety-header" style="background:#eff6ff;"><h3 style="color:#0284c7;">🩺 நோயாளிக்கு என்ன பிரச்சனை?</h3></div>
+    <div class="safety-body">
+      <p style="font-size:13px;color:#64748b;">ஒன்றைத் தொடவும். முதலுதவி அறிவுரை குரலில் சொல்லப்படும்.</p>
+      <div class="problem-grid">
+        <button type="button" class="btn-problem" data-p="chest_pain">🫀 நெஞ்சு வலி / மாரடைப்பு</button>
+        <button type="button" class="btn-problem" data-p="accident">🚗 சாலை விபத்து / ரத்தப்போக்கு</button>
+        <button type="button" class="btn-problem" data-p="stroke">🧠 பக்கவாதம் / வாய் கோணுதல்</button>
+        <button type="button" class="btn-problem" data-p="breath">🫁 கடுமையான மூச்சுத்திணறல்</button>
+      </div>
+      <button type="button" class="btn-problem" data-p="other" style="width:100%;margin-top:10px;">மற்ற அவசர நிலை</button>
+      <p style="font-size:12px;color:#64748b;margin-top:10px;" id="locStatus">📍 உங்கள் இருப்பிடம் பெறப்படுகிறது...</p>
+      <div class="err-box" id="probErr"></div>
+      <button type="button" class="btn-cancel" style="margin-top:10px;padding:8px 16px;" id="sosCancel2">✕ ரத்து</button>
+    </div>
+  </div>
+</div>
+
+<div class="radar-modal" id="trackModal">
+  <div class="radar-box">
+    <div class="radar-head"><h3>🚑 108 ஆம்புலன்ஸ் கண்காணிப்பு</h3>
+      <button type="button" data-close="trackModal" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">✕</button></div>
+    <div class="radar-body">
+      <div class="trk-status" id="trkStatus"></div>
+      <div id="realLeafletMap"></div>
+      <div class="trk-info">🏥 <b id="trkHosp"></b><br><span id="trkVeh"></span><br><span id="trkEta" style="color:#fbbf24;"></span></div>
+      <div class="first-aid-banner" id="firstAidVoiceBox">🔊 <b>முதலுதவி அறிவுரை:</b> <span id="firstAidMsgText"></span></div>
+      <p style="font-size:11px;color:#94a3b8;margin-top:8px;" id="trkNote"></p>
+      <div class="err-box" id="trkErr"></div>
+      <button type="button" class="btn-cancel-sos" id="sosCancelReq">✕ அவசர உதவியை ரத்து செய்க</button>
+      <div class="offline-card" style="background:#1e293b;border-color:#475569;"><h4 style="color:#e2e8f0;">📞 நேரடியாக அழைக்க:</h4>
+        <div class="tollfree-row" style="color:#e2e8f0;"><span>108 அவசர ஆம்புலன்ஸ்</span><a href="tel:108" class="call-link">📞 108</a></div>
+        <div class="tollfree-row" style="color:#e2e8f0;" id="trkPhoneRow"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- AI CHAT -->
+<button class="floating-chat-btn" id="chatBtn" type="button">🤖 AI Voice Assistant</button>
+<div class="chat-window" id="chatWindow">
+  <div class="chat-header"><span>🤖 நெல்லை ஹெல்த் AI</span>
+    <button type="button" id="chatClose" style="background:none;border:none;color:white;font-size:16px;cursor:pointer;">✕</button></div>
+  <div class="chat-body" id="chatBody">
+    <div class="chat-bubble chat-bot">வணக்கம்! நான் உங்கள் நெல்லை AI மருத்துவ உதவியாளர். மருத்துவமனை படுக்கை இருப்பு, மருத்துவர்கள், டோக்கன் முன்பதிவு, முதலுதவி பற்றி தமிழிலோ Tanglish-லோ கேளுங்கள். 🎙️ மைக்கை அழுத்தி பேசவும் செய்யலாம்.</div>
+  </div>
+  <label class="chat-voice-toggle"><input type="checkbox" id="chatVoiceEnabled" checked> AI குரலில் பதில் சொல்ல வேண்டும் (Voice Reply)</label>
+  <div class="chat-footer">
+    <input type="text" class="chat-input" id="chatInput" placeholder="கேளுங்கள் அல்லது பேச மைக்கை அழுத்தவும்..." maxlength="500" autocomplete="off">
+    <button type="button" class="chat-mic-btn" id="micBtn" title="பேச மைக்கை அழுத்தவும்">🎙️</button>
+    <button type="button" class="chat-send-btn" id="chatSend">➔</button>
+  </div>
+</div>
+
+{{ slots|json_script:"slots-data" }}
+{{ first_aid|json_script:"first-aid-data" }}
+
+<script>
+var SLOTS=JSON.parse(document.getElementById('slots-data').textContent);
+var FIRST_AID=JSON.parse(document.getElementById('first-aid-data').textContent);
+var MAX_ADV={{ max_advance_days }};
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function getCookie(n){var m=document.cookie.match('(^|;)\\s*'+n+'=([^;]+)');return m?decodeURIComponent(m[2]):'';}
+function toast(msg){var t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},4000);}
+async function api(url,opts){
+  opts=opts||{};
+  var o={method:opts.method||'GET',headers:{'Accept':'application/json'},credentials:'same-origin'};
+  if(opts.body!==undefined){o.method='POST';o.headers['Content-Type']='application/json';o.headers['X-CSRFToken']=getCookie('csrftoken');o.body=JSON.stringify(opts.body);}
+  var r=await fetch(url,o),d={};
+  try{d=await r.json();}catch(e){}
+  if(!r.ok||d.ok===false){var e2=new Error(d.error||('Request failed ('+r.status+')'));e2.status=r.status;throw e2;}
+  return d;
+}
+function openM(id){$(id).style.display='flex';}
+function closeM(id){$(id).style.display='none';}
+document.addEventListener('click',function(e){var c=e.target.closest('[data-close]');if(c)closeM(c.getAttribute('data-close'));});
+function showErr(id,msg){var b=$(id);b.textContent=msg;b.style.display='block';}
+function hideErr(id){$(id).style.display='none';}
+
+/* ================= TAMIL VOICE ENGINE =================
+   Browsers load their voice list asynchronously, so we wait for it, pick a Tamil voice
+   and always speak Tamil text with lang ta-IN. If no Tamil voice is installed we tell the user how to add one. */
+var VOICES=[],hintShown=false;
+function loadVoices(){if('speechSynthesis' in window)VOICES=window.speechSynthesis.getVoices()||[];}
+loadVoices();
+if('speechSynthesis' in window)window.speechSynthesis.onvoiceschanged=loadVoices;
+function findVoice(prefix){return VOICES.find(function(v){return v.lang&&v.lang.toLowerCase().replace('_','-').indexOf(prefix)===0;});}
+function voiceHint(){
+  if(hintShown)return;hintShown=true;
+  var h=$('voiceHint');
+  h.innerHTML='🔇 உங்கள் கணினியில் தமிழ் குரல் (Tamil voice) இல்லை. <b>Microsoft Edge</b>-ல் திறந்தால் தமிழ் குரல் தானாக இருக்கும். அல்லது Windows Settings → Time &amp; language → Speech → Add voices → Tamil நிறுவவும். <a href="/voice-test/" style="color:#fde68a;font-weight:bold;">குரல் சோதனை பக்கம் ➔</a>';
+  h.style.display='block';setTimeout(function(){h.style.display='none';},14000);
+}
+function speak(text,lang){
+  lang=lang||'ta-IN';
+  if(!text||!('speechSynthesis' in window))return;
+  var synth=window.speechSynthesis;
+  function go(){
+    loadVoices();
+    var v=findVoice(lang.slice(0,2).toLowerCase());
+    if(lang==='ta-IN'&&!v&&VOICES.length)voiceHint();
+    synth.cancel();
+    var u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=0.95;u.volume=1;if(v)u.voice=v;
+    setTimeout(function(){try{synth.speak(u);}catch(e){}},80);
+  }
+  if(synth.getVoices().length>0){go();return;}
+  var done=false,f=function(){if(done)return;done=true;go();};
+  synth.onvoiceschanged=function(){loadVoices();f();};
+  setTimeout(f,1200);
+}
+function stopSpeech(){if('speechSynthesis' in window)window.speechSynthesis.cancel();}
+function hasTamil(s){return /[\u0B80-\u0BFF]/.test(s);}
+
+/* ================= DOCTOR SELECTION ================= */
+var DOCS={},DEPT_LABEL={'Cardiology':'Cardiology (Heart Specialist)','Orthopedics':'Orthopedics (Bone & Joints)','General Medicine':'General Medicine','Pediatrics':'Pediatrics (Child Care)','Dermatology':'Dermatology (Skin & Allergy)','Ophthalmology':'Ophthalmology (Eye Care)','Nephrology':'Nephrology (Kidney Care)','Gynecology':'Gynecology (Women\'s Health)'};
+async function initFilters(){
+  try{
+    var h=await api('/api/hospital-list/');
+    var hs=$('hospSelect');
+    h.hospitals.forEach(function(x){var o=document.createElement('option');o.value=x.id;o.textContent=x.name+' – '+x.location;hs.appendChild(o);});
+    var d=await api('/api/hospitals/');
+    var ds=$('deptSelect');
+    d.departments.forEach(function(x){var o=document.createElement('option');o.value=x;o.textContent=DEPT_LABEL[x]||x;ds.appendChild(o);});
+  }catch(e){toast('பட்டியலை ஏற்ற முடியவில்லை: '+e.message);}
+  showHint();
+}
+function showHint(){
+  DOCS={};$('hospBar').style.display='none';
+  $('doctorContainer').innerHTML='<div class="hint-card"><div style="font-size:44px;">🔍</div><h3>மருத்துவரைத் தேடுங்கள்</h3><p style="margin-top:6px;">மேலே மருத்துவமனை மற்றும் துறையைத் தேர்ந்தெடுத்தால் மருத்துவர்கள் இங்கே தெரியும்.</p></div>';
+}
+async function loadDoctors(){
+  var hid=$('hospSelect').value,dept=$('deptSelect').value;
+  if(!hid||!dept){showHint();return;}
+  try{
+    var d=await api('/api/hospitals/?hospital='+encodeURIComponent(hid)+'&dept='+encodeURIComponent(dept));
+    var h=d.hospitals[0];
+    if(!h||!h.doctors.length){DOCS={};$('hospBar').style.display='none';$('doctorContainer').innerHTML='<div class="hint-card"><h3>No doctors listed for this selection</h3></div>';return;}
+    $('hospBar').innerHTML='🛏️ ICU படுக்கை: <b>'+h.icu_count+'</b> &nbsp;|&nbsp; பொதுப் படுக்கை: <b>'+h.normal_beds_count+'</b> &nbsp;|&nbsp; 🚑 ஆம்புலன்ஸ்: <b>'+h.ambulance_count+'</b> &nbsp;|&nbsp; ☎ '+esc(h.contact_number)+' &nbsp;|&nbsp; 💊 '+esc(h.pharmacy_name);
+    $('hospBar').style.display='block';
+    DOCS={};
+    $('doctorContainer').innerHTML=h.doctors.map(function(doc){
+      DOCS[doc.id]={doc:doc,hospital:h};
+      var online=doc.status==='Available';
+      var pill=online?'<span class="status-pill status-online">● Available (OPD Cabin)</span>':'<span class="status-pill status-busy">⏳ Status: '+esc(doc.status)+'</span>';
+      return '<div class="doc-card"><div style="font-size:55px;margin-bottom:8px;">🧑‍⚕️</div><h3>'+esc(doc.name)+'</h3><div class="doc-spec">🩺 '+esc(doc.department)+'</div>'+
+        '<p style="font-size:12px;color:#64748b;">'+esc(doc.qualification)+'</p><p style="font-size:12px;color:#64748b;">Experience: '+doc.experience+' Yrs &nbsp;|&nbsp; Fee: ₹'+doc.fee+'</p>'+pill+
+        '<div class="btn-group-card"><button class="btn-instant" data-doc="'+doc.id+'" data-mode="instant" type="button">🏥 Instant OPD Token</button>'+
+        '<button class="btn-prebook" data-doc="'+doc.id+'" data-mode="prebook" type="button">📅 Advance Pre-Book Slot</button>'+
+        '<button class="btn-virtual-prebook" data-doc="'+doc.id+'" data-mode="virtual" type="button">📅 Prebook Video Consult</button></div></div>';
+    }).join('');
+  }catch(e){$('doctorContainer').innerHTML='<div class="hint-card" style="color:#b91c1c;">'+esc(e.message)+'</div>';}
+}
+$('hospSelect').addEventListener('change',loadDoctors);
+$('deptSelect').addEventListener('change',loadDoctors);
+setInterval(function(){if($('hospSelect').value&&$('deptSelect').value&&$('bookingModal').style.display!=='flex')loadDoctors();},30000);
+$('doctorContainer').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-doc]');if(!b)return;
+  openBooking(parseInt(b.getAttribute('data-doc'),10),b.getAttribute('data-mode'));
+});
+
+/* ================= BOOKING ================= */
+var cur={doc:null,hospital:null,mode:'instant'};
+function ymd(n){var t=new Date();t.setDate(t.getDate()+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');}
+function openBooking(id,mode){
+  var x=DOCS[id];if(!x)return;
+  if(mode==='instant'&&x.doc.status!=='Available'){alert('⚠️ Instant OPD Restricted:\n\n'+x.doc.name+' தற்போது "'+x.doc.status+'" நிலையில் உள்ளார். உடனடி OPD அனுமதிக்கப்படாது. முன்பதிவு செய்யவும்.');return;}
+  if(mode!=='instant'&&x.doc.status==='On Leave'){alert('⚠️ '+x.doc.name+' தற்போது விடுப்பில் உள்ளார்.');return;}
+  cur={doc:x.doc,hospital:x.hospital,mode:mode};
+  var titles={instant:'Instant OPD Token',prebook:'Advance Pre-Booking',virtual:'Prebook Video Consult'};
+  $('modalTitle').textContent=titles[mode];
+  $('mHosp').textContent=x.hospital.name;$('mDoc').textContent=x.doc.name;$('mDept').textContent=x.doc.department;
+  $('mMode').textContent=mode==='instant'?'Instant OPD Visit':(mode==='prebook'?'Advance Pre-Booking':'Virtual Video Consult (Pre-booked)');
+  $('mFee').textContent='₹'+x.doc.fee;
+  var pre=mode!=='instant';
+  $('prebookBanner').style.display=pre?'block':'none';
+  $('prebookText').textContent=mode==='virtual'?'Video Consult Reservation: நாளை முதல் '+MAX_ADV+' நாட்களுக்குள் முன்பதிவு செய்யலாம்.':'Advance Slot Reservation: நாளை முதல் '+MAX_ADV+' நாட்களுக்குள் முன்பதிவு செய்யலாம்.';
+  $('slotRow').style.display=pre?'grid':'none';
+  var di=$('pDate');di.min=ymd(1);di.max=ymd(MAX_ADV);di.value=ymd(1);
+  $('pSlot').innerHTML=SLOTS.map(function(s){return '<option>'+esc(s)+'</option>';}).join('');
+  hideErr('bkErr');$('bkForm').style.display='block';$('bkDone').style.display='none';
+  openM('bookingModal');
+}
+$('btnSubmitConsult').addEventListener('click',async function(){
+  var btn=this;hideErr('bkErr');
+  var body={doctor_id:cur.doc.id,patient_name:$('pName').value,patient_phone:$('pPhone').value,patient_age:$('pAge').value,mode:cur.mode};
+  if(cur.mode!=='instant'){body.appointment_date=$('pDate').value;body.slot_time=$('pSlot').value;}
+  btn.disabled=true;
+  try{
+    var r=await api('/api/book/',{body:body});
+    var h='<div class="ok-box"><b>✅ முன்பதிவு உறுதி செய்யப்பட்டது!</b><br>Token ID: <span style="font-size:24px;font-weight:800;">'+esc(r.token_id)+'</span><br>'+esc(r.doctor)+' · '+esc(r.hospital)+'<br>'+esc(r.date)+' · '+esc(r.slot)+'<br>வரிசை எண் (Queue position): '+r.position+'</div>'+
+      '<p style="font-size:12px;color:#64748b;">'+esc(r.payment_note)+' Token ID-ஐ சேமித்து வைக்கவும்.</p>';
+    if(r.is_virtual)h+='<p style="font-size:13px;color:#0f766e;margin-top:6px;">📹 வீடியோ ஆலோசனை நாளன்று மேலே உள்ள <b>Start Booked Video Call</b> பட்டனில் Token ID கொடுத்து இணையலாம்.</p>';
+    h+='<a class="btn-join" style="background:#0284c7;" href="/token/'+encodeURIComponent(r.token_id)+'/">🎫 Track my token</a>';
+    $('bkDone').innerHTML=h;$('bkForm').style.display='none';$('bkDone').style.display='block';
+    loadDoctors();
+  }catch(e){showErr('bkErr',e.message);}
+  btn.disabled=false;
+});
+
+/* ================= CANCEL BOOKING / START VIDEO CALL ================= */
+$('navCancel').addEventListener('click',function(){hideErr('cErr');$('cOk').innerHTML='';openM('cancelModal');});
+$('cGo').addEventListener('click',async function(){
+  var btn=this;hideErr('cErr');$('cOk').innerHTML='';btn.disabled=true;
+  try{
+    var tok=$('cTok').value.trim().toUpperCase();
+    if(!tok)throw new Error('Token ID உள்ளிடவும்.');
+    await api('/api/token/'+encodeURIComponent(tok)+'/cancel/',{body:{phone:$('cPhone').value}});
+    $('cOk').innerHTML='<div class="ok-box">✅ உங்கள் முன்பதிவு ரத்து செய்யப்பட்டது.</div>';
+    loadDoctors();
+  }catch(e){showErr('cErr',e.message);}
+  btn.disabled=false;
+});
+$('navStartCall').addEventListener('click',function(){hideErr('vErr');$('vOut').innerHTML='';openM('callModal');});
+$('vGo').addEventListener('click',async function(){
+  var btn=this;hideErr('vErr');$('vOut').innerHTML='';btn.disabled=true;
+  try{
+    var tok=$('vTok').value.trim().toUpperCase();
+    if(!tok)throw new Error('Token ID உள்ளிடவும்.');
+    var r=await api('/api/token/'+encodeURIComponent(tok)+'/');
+    var h='<div class="info-box"><b>'+esc(r.doctor)+'</b> · '+esc(r.hospital)+'<br>'+esc(r.mode)+' · '+esc(r.date)+' · '+esc(r.slot)+'<br>Status: '+esc(r.status_label)+'</div>';
+    if(r.video_url)h+='<a class="btn-join" target="_blank" rel="noopener" href="'+esc(r.video_url)+'">📹 வீடியோ அழைப்பில் இணையுங்கள்</a>';
+    else h+='<div class="err-box" style="display:block;">வீடியோ இணைப்பு இல்லை. இது வீடியோ ஆலோசனை முன்பதிவாக இருக்க வேண்டும், ஆலோசனை நாளாகவும் இருக்க வேண்டும்.</div>';
+    $('vOut').innerHTML=h;
+  }catch(e){showErr('vErr',e.message);}
+  btn.disabled=false;
+});
+
+/* ================= FIRST AID SIDE WIDGET ================= */
+(function(){
+  var body=$('faBody');
+  if(FIRST_AID.kind==='youtube'){body.innerHTML='<iframe src="'+esc(FIRST_AID.src)+'" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="First aid video"></iframe>';}
+  else if(FIRST_AID.kind==='file'){body.innerHTML='<video src="'+esc(FIRST_AID.src)+'" autoplay muted loop playsinline controls></video>';}
+  else{
+    var steps=[['🚧','முதலில் உங்கள் பாதுகாப்பான இடத்தை உறுதி செய்யுங்கள்.'],['📞','உடனே 108-ஐ அழையுங்கள் அல்லது SOS பட்டனை அழுத்துங்கள்.'],['🩸','ரத்தம் வந்தால் சுத்தமான துணியால் அழுத்திப் பிடியுங்கள்.'],['🦴','கழுத்து, முதுகில் அடி இருந்தால் நோயாளியை அசைக்காதீர்கள்.'],['🫁','சுயநினைவு இல்லையா? மூச்சு இருக்கிறதா என்று பாருங்கள்.'],['🚫','உணவு, தண்ணீர் கொடுக்க வேண்டாம். ஆம்புலன்ஸ் வரும் வரை அருகிலேயே இருங்கள்.']];
+    body.innerHTML=steps.map(function(s,i){return '<div class="fa-step'+(i===0?' on':'')+'"><div class="em">'+s[0]+'</div><div class="tx">'+esc(s[1])+'</div></div>';}).join('')+'<div class="fa-dots">'+steps.map(function(s,i){return '<i'+(i===0?' class="on"':'')+'></i>';}).join('')+'</div>';
+    var n=0,st=body.querySelectorAll('.fa-step'),dots=body.querySelectorAll('.fa-dots i');
+    setInterval(function(){st[n].classList.remove('on');dots[n].classList.remove('on');n=(n+1)%st.length;st[n].classList.add('on');dots[n].classList.add('on');},4500);
+  }
+  $('faToggle').addEventListener('click',function(){var w=$('faWidget');w.classList.toggle('min');this.textContent=w.classList.contains('min')?'+':'–';});
+})();
+
+/* ================= EMERGENCY SOS ================= */
+var SOS={timer:null,locPromise:null,id:null,key:null,poll:null,tick:null,data:null,fetchedAt:0,map:null,mk:{},problem:'other',shared:true};
+var FALLBACK_LOC={lat:8.7139,lng:77.7567,shared:false};
+var ADVICE={
+  chest_pain:'நெஞ்சு வலி முதலுதவி: நோயாளியை சாய்ந்த நிலையில் அமர வைக்கவும். இறுக்கமான ஆடைகளை தளர்த்தவும். அவரை நடக்க விடாதீர்கள். ஆம்புலன்ஸ் விரைந்து வருகிறது.',
+  accident:'விபத்து முதலுதவி: ரத்தம் வழியும் இடத்தில் சுத்தமான துணியை வைத்து அழுத்தமாக பிடிக்கவும். நோயாளியை தேவையின்றி அசைக்க வேண்டாம். உணவு, தண்ணீர் கொடுக்க வேண்டாம்.',
+  stroke:'பக்கவாத முதலுதவி: நோயாளிக்கு உணவு, தண்ணீர் தர வேண்டாம். அவரை ஒரு பக்கமாக சாய்த்து படுக்க வைக்கவும். அறிகுறிகள் தொடங்கிய நேரத்தை நினைவில் வைக்கவும்.',
+  breath:'மூச்சுத்திணறல் முதலுதவி: நோயாளியை நிமிர்ந்து உட்கார வைக்கவும். இறுக்கமான ஆடைகளை தளர்த்தி, காற்றோட்டம் இருக்கும்படி பார்த்துக் கொள்ளவும்.',
+  other:'அமைதியாக இருங்கள். நோயாளியின் அருகிலேயே இருங்கள். ஆம்புலன்ஸ் விரைந்து வருகிறது.'
+};
+var MSG_REQ='அவசர உதவி கோரப்பட்டுள்ளது. தெரியாமல் அழுத்தியிருந்தால் கேன்சல் பண்ணுங்க.';
+var MSG_CANCELLED='அவசர உதவி ரத்து செய்யப்பட்டது.';
+function sosActive(){return SOS.id&&SOS.data&&(SOS.data.status==='requested'||SOS.data.status==='dispatched');}
+function stopSosTimers(){clearInterval(SOS.poll);clearInterval(SOS.tick);SOS.poll=SOS.tick=null;}
+function getLocation(){
+  return new Promise(function(resolve){
+    if(!navigator.geolocation){resolve(FALLBACK_LOC);return;}
+    navigator.geolocation.getCurrentPosition(
+      function(p){resolve({lat:p.coords.latitude,lng:p.coords.longitude,shared:true});},
+      function(){resolve(FALLBACK_LOC);},
+      {enableHighAccuracy:true,timeout:12000,maximumAge:30000});
+  });
+}
+// Step 1: voice warning + 10 second countdown
+$('sosBtn').addEventListener('click',function(){
+  if(sosActive()){openM('trackModal');setupSosMap();return;}
+  openM('safetyModal');speak(MSG_REQ,'ta-IN');
+  var c=10;$('countdown').textContent=c;clearInterval(SOS.timer);
+  SOS.timer=setInterval(function(){c--;$('countdown').textContent=Math.max(c,0);if(c<=0){clearInterval(SOS.timer);goToProblem();}},1000);
+});
+$('sosCancel1').addEventListener('click',function(){clearInterval(SOS.timer);closeM('safetyModal');speak(MSG_CANCELLED,'ta-IN');});
+$('sosGo').addEventListener('click',function(){clearInterval(SOS.timer);goToProblem();});
+// Step 2: GPS is requested only here, while the patient chooses the problem
+function goToProblem(){
+  closeM('safetyModal');stopSpeech();hideErr('probErr');
+  $('locStatus').textContent='📍 உங்கள் இருப்பிடம் பெறப்படுகிறது...';
+  [].forEach.call(document.querySelectorAll('[data-p]'),function(b){b.disabled=false;});
+  openM('problemModal');
+  SOS.locPromise=getLocation().then(function(l){
+    $('locStatus').textContent=l.shared?'✓ இருப்பிடம் கிடைத்தது ('+l.lat.toFixed(4)+', '+l.lng.toFixed(4)+')':'⚠ இருப்பிடம் பகிரப்படவில்லை. நெல்லை நகர மையம் பயன்படுத்தப்படுகிறது. 108-ஐயும் அழையுங்கள்.';
+    return l;
+  });
+}
+$('sosCancel2').addEventListener('click',function(){closeM('problemModal');speak(MSG_CANCELLED,'ta-IN');});
+$('problemModal').addEventListener('click',async function(e){
+  var b=e.target.closest('[data-p]');if(!b||b.disabled)return;
+  SOS.problem=b.getAttribute('data-p');
+  [].forEach.call(document.querySelectorAll('[data-p]'),function(x){x.disabled=true;});
+  hideErr('probErr');
+  var loc=await SOS.locPromise;
+  try{
+    var r=await api('/api/sos/',{body:{latitude:loc.lat,longitude:loc.lng,problem:SOS.problem}});
+    SOS.id=r.id;SOS.key=r.key;SOS.shared=loc.shared;
+    SOS.data={status:r.status,hospital:r.hospital,hospital_phone:r.hospital_phone,eta_minutes:r.eta_minutes,distance_km:r.distance_km,vehicle_number:'',dispatch_elapsed_sec:0,patient_lat:loc.lat,patient_lng:loc.lng,hospital_lat:null,hospital_lng:null};
+    SOS.fetchedAt=Date.now();
+    try{sessionStorage.setItem('sos',JSON.stringify({id:r.id,key:r.key,problem:SOS.problem,shared:loc.shared}));}catch(e2){}
+    closeM('problemModal');
+    await pollSos();startTracking(true);
+  }catch(err){
+    showErr('probErr',err.message);
+    [].forEach.call(document.querySelectorAll('[data-p]'),function(x){x.disabled=false;});
+    speak('மன்னிக்கவும், உடனடியாக 108 ஐ அழைக்கவும்.','ta-IN');
+  }
+});
+// Step 3: tracking (status from the server; ambulance position estimated from the ETA)
+function startTracking(speakAdvice){
+  openM('trackModal');
+  var a=ADVICE[SOS.problem]||ADVICE.other;
+  $('firstAidMsgText').textContent=a;
+  if(speakAdvice)speak(a+' '+SOS.data.hospital+' மருத்துவமனையிலிருந்து ஆம்புலன்ஸ் அனுப்பப்படுகிறது.','ta-IN');
+  hideErr('trkErr');renderTracking();setupSosMap();
+  stopSosTimers();SOS.poll=setInterval(pollSos,5000);SOS.tick=setInterval(renderTracking,1000);
+}
+async function pollSos(){
+  if(!SOS.id)return;
+  try{
+    var prev=SOS.data&&SOS.data.status;
+    var d=await api('/api/sos/'+SOS.id+'/?key='+encodeURIComponent(SOS.key));
+    SOS.data=d;SOS.fetchedAt=Date.now();
+    if(prev&&prev!=='dispatched'&&d.status==='dispatched')speak('ஆம்புலன்ஸ் புறப்பட்டுவிட்டது. விரைந்து வருகிறது.','ta-IN');
+    if(d.status==='completed'||d.status==='cancelled'){stopSosTimers();renderTracking();}
+    if(SOS.map&&!SOS.mk.h&&d.hospital_lat!=null)setupSosMap();
+  }catch(e){}
+}
+function setupSosMap(){
+  if(!window.L||!SOS.data)return;
+  setTimeout(function(){
+    var d=SOS.data;
+    if(!SOS.map){SOS.map=L.map('realLeafletMap');L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap contributors'}).addTo(SOS.map);}
+    SOS.map.invalidateSize();
+    Object.keys(SOS.mk).forEach(function(k){SOS.map.removeLayer(SOS.mk[k]);});SOS.mk={};
+    var p=[d.patient_lat,d.patient_lng],pts=[p];
+    SOS.mk.p=L.marker(p).addTo(SOS.map).bindPopup('📍 நோயாளி இருக்கும் இடம்');
+    if(d.hospital_lat!=null){
+      var h=[d.hospital_lat,d.hospital_lng];
+      SOS.mk.h=L.marker(h).addTo(SOS.map).bindPopup('🏥 '+esc(d.hospital));
+      SOS.mk.a=L.marker(h,{icon:L.divIcon({html:'<div style="font-size:26px">🚑</div>',className:'',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(SOS.map).bindPopup('🚑 ஆம்புலன்ஸ் (மதிப்பிடப்பட்ட இடம்)');
+      pts.push(h);
+    }
+    SOS.map.fitBounds(pts,{padding:[30,30],maxZoom:15});
+  },250);
+}
+function renderTracking(){
+  var d=SOS.data;if(!d)return;
+  var st=d.status,eta=d.eta_minutes*60,elapsed=0;
+  if(st==='dispatched')elapsed=d.dispatch_elapsed_sec+Math.floor((Date.now()-SOS.fetchedAt)/1000);
+  var remain=Math.max(0,eta-elapsed),prog=eta>0?Math.min(1,elapsed/eta):1;
+  var box=$('trkStatus');box.className='trk-status'+(st==='cancelled'?' cancelled':'');
+  box.innerHTML={requested:'<b>கோரிக்கை மருத்துவமனைக்கு அனுப்பப்பட்டது. உறுதிப்படுத்தப்படுகிறது…</b>',dispatched:'<b>● ஆம்புலன்ஸ் புறப்பட்டு விரைந்து வருகிறது</b>',completed:'<b>ஆம்புலன்ஸ் சேவை முடிந்தது</b>',cancelled:'<b>அவசர உதவி ரத்து செய்யப்பட்டது</b>'}[st]||esc(st);
+  $('trkHosp').textContent=d.hospital+' (~'+d.distance_km+' கி.மீ)';
+  $('trkVeh').textContent=d.vehicle_number?'🚑 வாகன எண்: '+d.vehicle_number:'🚑 வாகன எண்: மருத்துவமனை உறுதிப்படுத்தியதும் தெரியும்';
+  $('trkEta').textContent=st==='dispatched'?(remain>0?'⏱ வந்து சேர ~'+Math.ceil(remain/60)+' நிமிடங்கள்':'⏱ ஆம்புலன்ஸ் உங்கள் இடத்தை அடைய உள்ளது'):'⏱ அனுப்பிய பின் ~'+d.eta_minutes+' நிமிடங்களில் வந்து சேரும்';
+  $('trkNote').textContent='வரைபடத்தில் ஆம்புலன்ஸ் இடம் ETA அடிப்படையில் மதிப்பிடப்பட்டது (வாகனத்தில் GPS இல்லை).'+(SOS.shared===false?' உங்கள் இருப்பிடம் பகிரப்படவில்லை, எனவே 108-ஐயும் அழையுங்கள்.':'');
+  $('trkPhoneRow').innerHTML=d.hospital_phone?'<span>மருத்துவமனை தொலைபேசி</span><a href="tel:'+esc(d.hospital_phone)+'" class="call-link">📞 '+esc(d.hospital_phone)+'</a>':'';
+  $('sosCancelReq').style.display=(st==='requested'||st==='dispatched')?'block':'none';
+  if(SOS.mk.a&&d.hospital_lat!=null){
+    var p=st==='dispatched'?prog:(st==='completed'?1:0);
+    SOS.mk.a.setLatLng([d.hospital_lat+(d.patient_lat-d.hospital_lat)*p,d.hospital_lng+(d.patient_lng-d.hospital_lng)*p]);
+  }
+  $('sosBtn').innerHTML=sosActive()?'🚑 ஆம்புலன்ஸ் நிலை (active)':'🚨 Emergency SOS (108)';
+}
+$('sosCancelReq').addEventListener('click',async function(){
+  var btn=this;btn.disabled=true;hideErr('trkErr');
+  try{
+    await api('/api/sos/'+SOS.id+'/cancel/',{body:{key:SOS.key}});
+    SOS.data.status='cancelled';stopSosTimers();renderTracking();
+    try{sessionStorage.removeItem('sos');}catch(e){}
+    speak(MSG_CANCELLED,'ta-IN');
+  }catch(e){showErr('trkErr',e.message);}
+  btn.disabled=false;
+});
+(async function(){   // restore an active request after a page reload
+  try{
+    var s=JSON.parse(sessionStorage.getItem('sos')||'null');if(!s)return;
+    var d=await api('/api/sos/'+s.id+'/?key='+encodeURIComponent(s.key));
+    if(d.status==='requested'||d.status==='dispatched'){
+      SOS.id=s.id;SOS.key=s.key;SOS.problem=s.problem||'other';SOS.shared=s.shared;SOS.data=d;SOS.fetchedAt=Date.now();
+      $('firstAidMsgText').textContent=ADVICE[SOS.problem]||ADVICE.other;
+      renderTracking();stopSosTimers();SOS.poll=setInterval(pollSos,5000);SOS.tick=setInterval(renderTracking,1000);
+    }else sessionStorage.removeItem('sos');
+  }catch(e){try{sessionStorage.removeItem('sos');}catch(e2){}}
+})();
+
+/* ================= AI CHAT (typed, Tanglish or voice) ================= */
+var CHAT_HISTORY=[],listening=false;
+function toggleChat(){var w=$('chatWindow');w.style.display=(w.style.display==='flex')?'none':'flex';}
+$('chatBtn').addEventListener('click',toggleChat);
+$('chatClose').addEventListener('click',toggleChat);
+function addBubble(text,who){var d=document.createElement('div');d.className='chat-bubble '+(who==='user'?'chat-user':'chat-bot');d.textContent=text;var b=$('chatBody');b.appendChild(d);b.scrollTop=b.scrollHeight;return d;}
+async function sendChat(){
+  var i=$('chatInput'),v=i.value.trim();if(!v)return;
+  addBubble(v,'user');i.value='';
+  var wait=addBubble('…','bot');
+  try{
+    var r=await api('/api/chat/',{body:{message:v,history:CHAT_HISTORY.slice(-8)}});
+    wait.textContent=r.reply;
+    CHAT_HISTORY.push({role:'user',content:v},{role:'assistant',content:r.reply});
+    if($('chatVoiceEnabled').checked)speak(r.reply,hasTamil(r.reply)?'ta-IN':'en-IN');
+  }catch(e){wait.textContent='மன்னிக்கவும், இப்போது பதில் சொல்ல முடியவில்லை. மீண்டும் முயற்சிக்கவும். அவசரம் என்றால் 108 அழையுங்கள்.';}
+}
+$('chatSend').addEventListener('click',sendChat);
+$('chatInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sendChat();}});
+$('micBtn').addEventListener('click',function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('இந்த பிரவுசரில் குரல் உள்ளீடு இல்லை. Google Chrome அல்லது Microsoft Edge பயன்படுத்தவும்.');return;}
+  if(listening)return;
+  stopSpeech();
+  var rec=new SR(),btn=this;
+  rec.lang='ta-IN';rec.interimResults=false;rec.maxAlternatives=1;
+  rec.onstart=function(){listening=true;btn.classList.add('live');btn.textContent='🔴';$('chatInput').placeholder='கேட்டுக்கொண்டிருக்கிறேன்... பேசுங்கள்';};
+  rec.onend=function(){listening=false;btn.classList.remove('live');btn.textContent='🎙️';$('chatInput').placeholder='கேளுங்கள் அல்லது பேச மைக்கை அழுத்தவும்...';};
+  rec.onerror=function(ev){
+    var m={'not-allowed':'மைக் அனுமதி மறுக்கப்பட்டது. பிரவுசரில் மைக் அனுமதியை இயக்கவும்.','service-not-allowed':'மைக் அனுமதி மறுக்கப்பட்டது.','no-speech':'எதுவும் கேட்கவில்லை. மீண்டும் முயற்சிக்கவும்.','network':'குரல் அங்கீகாரத்திற்கு இணையம் தேவை.'}[ev.error];
+    toast(m||'குரலை புரிந்துகொள்ள முடியவில்லை. மீண்டும் முயற்சிக்கவும்.');
+  };
+  rec.onresult=function(ev){$('chatInput').value=ev.results[0][0].transcript;sendChat();};
+  try{rec.start();}catch(e){}
+});
+
+initFilters();
+</script>
+</body>
+</html>

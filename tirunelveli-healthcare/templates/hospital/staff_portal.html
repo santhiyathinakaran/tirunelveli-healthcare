@@ -1,0 +1,163 @@
+{% extends "hospital/base.html" %}
+{% block title %}Staff Portal | Tirunelveli Healthcare{% endblock %}
+{% block head %}
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{background:#fff;border:1px solid var(--line);padding:8px 16px;border-radius:99px;font-weight:700;font-size:13px;cursor:pointer}
+.tab.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.sum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.sum div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px}
+.sum b{font-size:20px;display:block}
+table{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border-radius:10px;overflow:hidden}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{background:#f8fafc;color:var(--mut);font-size:12px;text-transform:uppercase}
+.scroll{overflow-x:auto}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+</style>
+{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="top">
+    <div><h2 id="hName"></h2><div class="muted" id="who"></div></div>
+    <form method="post" action="/staff/logout/">{% csrf_token %}<button class="btn grey" type="submit">Log out</button></form>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-t="queue" type="button">Patient queue</button>
+    <button class="tab" data-t="beds" type="button">Beds &amp; ambulances</button>
+    <button class="tab" data-t="doctors" type="button">Doctors</button>
+    <button class="tab" data-t="sos" type="button">Emergency requests</button>
+  </div>
+
+  <section id="s-queue">
+    <div style="display:flex;gap:10px;align-items:end;margin-bottom:10px;max-width:320px"><div style="flex:1"><label for="qDate">Date</label><input id="qDate" type="date"></div></div>
+    <div class="sum" id="sum"></div>
+    <div class="scroll"><table><thead><tr><th>Token</th><th>Patient</th><th>Age</th><th>Phone</th><th>Doctor</th><th>Type / slot</th><th>Status</th><th>Action</th></tr></thead><tbody id="qBody"></tbody></table></div>
+    <p class="muted" style="margin-top:8px">Auto-refreshes every 10 seconds.</p>
+  </section>
+
+  <section id="s-beds" style="display:none"><div class="card" style="max-width:560px">
+    <h3>Live availability</h3><p class="muted">Patients see these numbers on the hospital page.</p>
+    <div class="grid3">
+      <div><label for="bIcu">ICU beds available</label><input id="bIcu" type="number" min="0" max="5000"></div>
+      <div><label for="bGen">General beds available</label><input id="bGen" type="number" min="0" max="5000"></div>
+      <div><label for="bAmb">Ambulances available</label><input id="bAmb" type="number" min="0" max="5000"></div>
+    </div>
+    <div id="bMsg" class="err" style="display:none"></div>
+    <button class="btn" id="bSave" style="margin-top:14px" type="button">Save changes</button>
+  </div></section>
+
+  <section id="s-doctors" style="display:none"><div class="scroll"><table><thead><tr><th>Doctor</th><th>Department</th><th>Status</th></tr></thead><tbody id="dBody"></tbody></table></div></section>
+
+  <section id="s-sos" style="display:none"><div class="scroll"><table><thead><tr><th>#</th><th>Time</th><th>Patient</th><th>Problem</th><th>Distance</th><th>ETA</th><th>Location</th><th>Status</th><th>Action</th></tr></thead><tbody id="sBody"></tbody></table></div>
+    <p class="muted" style="margin-top:8px">Auto-refreshes every 10 seconds.</p></section>
+</div>
+{{ ctx|json_script:"ctx" }}
+{% endblock %}
+{% block scripts %}
+<script>
+var CTX=JSON.parse(document.getElementById('ctx').textContent);
+var ROLE=CTX.role,tab='queue',timer=null;
+var ALLOWED={admin:['in_consultation','completed','cancelled'],doctor:['in_consultation','completed'],receptionist:['cancelled'],nurse:[]};
+var NEXT={waiting:['in_consultation','cancelled'],in_consultation:['completed','cancelled']};
+var LABEL={in_consultation:'Start',completed:'Complete',cancelled:'Cancel'},CLS={in_consultation:'',completed:'green',cancelled:'red'};
+var PILL={waiting:'p-amber',in_consultation:'p-green',completed:'p-blue',cancelled:'p-red'};
+document.getElementById('hName').textContent=CTX.hospital;
+document.getElementById('who').textContent=CTX.username+' · '+CTX.role_label;
+function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+document.getElementById('qDate').value=today();
+
+function fail(e){if(e.status===401){location.href='/staff/login/';return;}toast(e.message);}
+
+async function loadQueue(){
+  try{
+    var r=await api('/api/staff/queue/?date='+encodeURIComponent(document.getElementById('qDate').value));
+    var c=r.counts;
+    document.getElementById('sum').innerHTML=[['Waiting',c.waiting],['In consultation',c.in_consultation],['Completed',c.completed],['Cancelled',c.cancelled]]
+      .map(function(x){return '<div><b>'+x[1]+'</b>'+x[0]+'</div>';}).join('');
+    document.getElementById('qBody').innerHTML=r.appointments.map(function(a){
+      var acts=(NEXT[a.status]||[]).filter(function(s){return ALLOWED[ROLE].indexOf(s)>=0;}).map(function(s){
+        return '<button class="btn sm '+CLS[s]+'" data-id="'+a.id+'" data-s="'+s+'" type="button">'+LABEL[s]+'</button>';}).join(' ');
+      return '<tr><td><b>'+esc(a.token_id)+'</b></td><td>'+esc(a.patient_name)+'</td><td>'+a.age+'</td><td>'+esc(a.phone)+'</td><td>'+esc(a.doctor)+
+        '</td><td>'+esc(a.mode)+' · '+esc(a.slot)+'</td><td><span class="pill '+PILL[a.status]+'">'+esc(a.status_label)+'</span></td><td>'+(acts||'-')+'</td></tr>';
+    }).join('')||'<tr><td colspan="8" class="muted">No appointments for this date.</td></tr>';
+  }catch(e){fail(e);}
+}
+document.getElementById('qBody').addEventListener('click',async function(e){
+  var b=e.target.closest('button[data-id]');if(!b)return;
+  b.disabled=true;
+  try{await api('/api/staff/appointments/'+b.getAttribute('data-id')+'/status/',{body:{status:b.getAttribute('data-s')}});}catch(err){fail(err);}
+  loadQueue();
+});
+document.getElementById('qDate').addEventListener('change',loadQueue);
+
+async function loadBeds(){
+  try{var r=await api('/api/staff/beds/');
+    document.getElementById('bIcu').value=r.icu_count;document.getElementById('bGen').value=r.normal_beds_count;document.getElementById('bAmb').value=r.ambulance_count;
+    var can=(ROLE==='admin'||ROLE==='nurse');
+    ['bIcu','bGen','bAmb'].forEach(function(i){document.getElementById(i).disabled=!can;});
+    document.getElementById('bSave').style.display=can?'inline-block':'none';
+    var m=document.getElementById('bMsg');if(!can){m.textContent='Only nurses and admins can edit these numbers.';m.style.display='block';}
+  }catch(e){fail(e);}
+}
+document.getElementById('bSave').addEventListener('click',async function(){
+  try{
+    await api('/api/staff/beds/',{body:{icu_count:document.getElementById('bIcu').value,normal_beds_count:document.getElementById('bGen').value,ambulance_count:document.getElementById('bAmb').value}});
+    toast('Availability updated');
+  }catch(e){fail(e);}
+});
+
+async function loadDoctors(){
+  try{var r=await api('/api/staff/doctors/');
+    document.getElementById('dBody').innerHTML=r.doctors.map(function(d){
+      var can=(ROLE==='admin')||(ROLE==='doctor'&&r.my_doctor_id===d.id);
+      var cell=can?'<select data-doc="'+d.id+'">'+r.statuses.map(function(s){return '<option'+(s===d.status?' selected':'')+'>'+esc(s)+'</option>';}).join('')+'</select>'
+        :'<span class="pill p-grey">'+esc(d.status)+'</span>';
+      return '<tr><td><b>'+esc(d.name)+'</b></td><td>'+esc(d.department)+'</td><td>'+cell+'</td></tr>';
+    }).join('');
+  }catch(e){fail(e);}
+}
+document.getElementById('dBody').addEventListener('change',async function(e){
+  var s=e.target.closest('select[data-doc]');if(!s)return;
+  try{await api('/api/staff/doctors/'+s.getAttribute('data-doc')+'/status/',{body:{status:s.value}});toast('Status updated');}catch(err){fail(err);loadDoctors();}
+});
+
+async function loadSos(){
+  try{var r=await api('/api/staff/sos/');
+    var can=(ROLE!=='doctor');
+    document.getElementById('sBody').innerHTML=r.requests.map(function(x){
+      var act='-';
+      if(can&&x.status==='requested')act='<button class="btn sm red" data-a="dispatch" data-id="'+x.id+'" type="button">Dispatch</button>';
+      if(can&&x.status==='dispatched')act='<button class="btn sm green" data-a="complete" data-id="'+x.id+'" type="button">Complete</button>';
+      var loc='<a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+x.latitude+'&mlon='+x.longitude+'#map=16/'+x.latitude+'/'+x.longitude+'">Map</a>';
+      return '<tr><td>'+x.id+'</td><td>'+esc(x.created_at)+'</td><td>'+esc(x.patient_name||'Unknown')+(x.phone?'<br>'+esc(x.phone):'')+'</td><td>'+esc(x.problem_label)+(x.vehicle_number?'<br>&#128657; '+esc(x.vehicle_number):'')+'</td><td>'+x.distance_km+' km</td><td>~'+x.eta_minutes+' min</td><td>'+loc+
+        '</td><td><span class="pill '+(x.status==='requested'?'p-red':'p-amber')+'">'+esc(x.status)+'</span></td><td>'+act+'</td></tr>';
+    }).join('')||'<tr><td colspan="9" class="muted">No active emergency requests.</td></tr>';
+  }catch(e){fail(e);}
+}
+document.getElementById('sBody').addEventListener('click',async function(e){
+  var b=e.target.closest('button[data-a]');if(!b)return;
+  var body={};
+  if(b.getAttribute('data-a')==='dispatch'){
+    var v=prompt('Ambulance vehicle number (optional, e.g. TN 72 AM 1088):','');
+    if(v===null)return;
+    body.vehicle_number=v.trim();
+  }
+  b.disabled=true;
+  try{await api('/api/staff/sos/'+b.getAttribute('data-id')+'/'+b.getAttribute('data-a')+'/',{body:body});}catch(err){fail(err);}
+  loadSos();
+});
+
+function refresh(){
+  if(tab==='queue')loadQueue();else if(tab==='sos')loadSos();
+}
+document.getElementById('tabs').addEventListener('click',function(e){
+  var b=e.target.closest('.tab');if(!b)return;tab=b.getAttribute('data-t');
+  [].forEach.call(document.querySelectorAll('.tab'),function(x){x.classList.toggle('on',x===b);});
+  ['queue','beds','doctors','sos'].forEach(function(t){document.getElementById('s-'+t).style.display=(t===tab)?'block':'none';});
+  if(tab==='beds')loadBeds();if(tab==='doctors')loadDoctors();refresh();
+});
+loadQueue();
+timer=setInterval(refresh,10000);
+</script>
+{% endblock %}

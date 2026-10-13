@@ -1,0 +1,69 @@
+{% extends "hospital/base.html" %}
+{% block title %}Track Token | Tirunelveli Healthcare{% endblock %}
+{% block head %}<style>.big{font-size:34px;font-weight:800;color:var(--blue-d)}.kv{display:grid;grid-template-columns:140px 1fr;gap:6px 10px;margin-top:10px;font-size:14px}.kv b{color:var(--mut);font-weight:600}</style>{% endblock %}
+{% block content %}
+<div class="wrap" style="max-width:560px">
+  <div class="card">
+    <h2>Track your token</h2>
+    <form id="f" style="display:flex;gap:8px;margin-top:10px">
+      <input id="tk" placeholder="e.g. TNV-A1B2C3" maxlength="20" autocomplete="off" style="text-transform:uppercase">
+      <button class="btn" type="submit">Check</button>
+    </form>
+    <div id="out" style="margin-top:14px"></div>
+    <div id="cancelBox" style="display:none;margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
+      <label for="cph">Cancel this appointment: enter the mobile number used for booking</label>
+      <div style="display:flex;gap:8px"><input id="cph" inputmode="numeric" maxlength="13" placeholder="10-digit number" autocomplete="off">
+      <button class="btn red" id="cbtn" type="button" style="white-space:nowrap">முன்பதிவை ரத்து செய் (Cancel)</button></div>
+      <div id="cmsg"></div>
+    </div>
+  </div>
+</div>
+{{ token_id|json_script:"init-token" }}
+{% endblock %}
+{% block scripts %}
+<script>
+var current=JSON.parse(document.getElementById('init-token').textContent)||'';
+var timer=null;
+function row(k,v){return '<b>'+esc(k)+'</b><span>'+v+'</span>';}
+async function check(){
+  var out=document.getElementById('out');
+  if(!current){out.innerHTML='';return;}
+  try{
+    var r=await api('/api/token/'+encodeURIComponent(current)+'/');
+    var cls={waiting:'p-amber',in_consultation:'p-green',completed:'p-blue',cancelled:'p-red'}[r.status]||'p-grey';
+    var h='<div class="big">'+esc(r.token_id)+'</div><span class="pill '+cls+'">'+esc(r.status_label)+'</span><div class="kv">'+
+      row('Patient',esc(r.patient_name))+row('Hospital',esc(r.hospital))+row('Doctor',esc(r.doctor)+' ('+esc(r.department)+')')+
+      row('Type',esc(r.mode))+row('Date',esc(r.date)+' &middot; '+esc(r.slot));
+    if(r.position!==null){
+      h+=row('Queue position',r.status==='in_consultation'?'<b>Your turn now</b>':String(r.position))+row('Patients ahead',String(r.patients_ahead));
+      if(r.est_wait_minutes!==null)h+=row('Estimated wait','~'+r.est_wait_minutes+' min');
+      else if(!r.is_today)h+=row('Estimated wait','Shown on the appointment day');
+    }
+    h+='</div>';
+    if(r.video_url)h+='<p style="margin-top:14px"><a class="btn green" target="_blank" rel="noopener" href="'+esc(r.video_url)+'">Join video call</a></p>';
+    if(r.position!==null)h+='<p class="muted" style="margin-top:10px">This page refreshes automatically every 10 seconds.</p>';
+    out.innerHTML=h;
+    document.getElementById('cancelBox').style.display=(r.status==='waiting')?'block':'none';
+    if(timer){clearTimeout(timer);timer=null;}
+    if(r.position!==null)timer=setTimeout(check,10000);
+  }catch(e){out.innerHTML='<div class="err">'+esc(e.message)+'</div>';document.getElementById('cancelBox').style.display='none';}
+}
+document.getElementById('cbtn').addEventListener('click',async function(){
+  var btn=this,msg=document.getElementById('cmsg');msg.innerHTML='';btn.disabled=true;
+  try{
+    await api('/api/token/'+encodeURIComponent(current)+'/cancel/',{body:{phone:document.getElementById('cph').value}});
+    msg.innerHTML='<div class="okbox">Your appointment has been cancelled.</div>';
+    document.getElementById('cph').value='';
+    check();
+  }catch(e){msg.innerHTML='<div class="err">'+esc(e.message)+'</div>';}
+  btn.disabled=false;
+});
+document.getElementById('f').addEventListener('submit',function(e){
+  e.preventDefault();current=document.getElementById('tk').value.trim().toUpperCase();
+  if(current)history.replaceState(null,'','/token/'+encodeURIComponent(current)+'/');
+  check();
+});
+document.getElementById('tk').value=current;
+check();
+</script>
+{% endblock %}

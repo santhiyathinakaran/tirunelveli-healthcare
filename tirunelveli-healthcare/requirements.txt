@@ -1,0 +1,4 @@
+Django>=4.2,<7.0
+python-dotenv>=1.0
+# Only needed if you set DB_ENGINE=mysql in .env:
+# mysqlclient>=2.2

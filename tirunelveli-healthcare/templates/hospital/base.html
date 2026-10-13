@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Tirunelveli Healthcare{% endblock %}</title>
+<style>
+:root{--blue:#0284c7;--blue-d:#0369a1;--bg:#f1f5f9;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+body{background:var(--bg);color:var(--ink);line-height:1.45}
+a{color:var(--blue)}
+.nav{background:var(--blue);color:#fff;padding:12px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:1000}
+.nav .brand{color:#fff;text-decoration:none;font-weight:700;font-size:19px}
+.nav nav a{color:#fff;text-decoration:none;margin-left:16px;font-size:14px;font-weight:600}
+.wrap{width:92%;max-width:1150px;margin:20px auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.btn{display:inline-block;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--blue-d)}
+.btn:disabled{background:#94a3b8;cursor:not-allowed}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.red{background:#dc2626}.btn.green{background:#16a34a}.btn.grey{background:#64748b}
+input,select{width:100%;padding:9px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff}
+label{display:block;font-size:12px;font-weight:700;color:var(--blue-d);margin:10px 0 4px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:700}
+.p-green{background:#dcfce7;color:var(--ok)}.p-amber{background:#fef3c7;color:var(--warn)}.p-red{background:#fee2e2;color:var(--bad)}.p-blue{background:#e0f2fe;color:var(--blue-d)}.p-grey{background:#e2e8f0;color:#475569}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;z-index:5000;display:none;max-width:90%}
+.err{background:#fee2e2;color:var(--bad);padding:9px 12px;border-radius:8px;font-size:13px;margin:10px 0}
+.okbox{background:#dcfce7;color:var(--ok);padding:12px;border-radius:8px;margin:10px 0}
+.muted{color:var(--mut);font-size:13px}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="/">&#127973; Tirunelveli Healthcare</a>
+  <nav><a href="/">Hospitals</a><a href="/token/">Track Token</a><a href="/staff/">Staff Portal</a></nav>
+</header>
+{% block content %}{% endblock %}
+<div id="toast" class="toast"></div>
+<script>
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function getCookie(n){var m=document.cookie.match('(^|;)\\s*'+n+'=([^;]+)');return m?decodeURIComponent(m[2]):'';}
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},3500);}
+async function api(url,opts){
+  opts=opts||{};
+  var o={method:opts.method||'GET',headers:{'Accept':'application/json'},credentials:'same-origin'};
+  if(opts.body!==undefined){o.method=opts.method||'POST';o.headers['Content-Type']='application/json';o.headers['X-CSRFToken']=getCookie('csrftoken');o.body=JSON.stringify(opts.body);}
+  var r=await fetch(url,o),d={};
+  try{d=await r.json();}catch(e){}
+  if(!r.ok||d.ok===false){var e=new Error(d.error||('Request failed ('+r.status+')'));e.status=r.status;throw e;}
+  return d;
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
