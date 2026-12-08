@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Book Appointment - Sugam Hospital</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f8fb;
+}
+
+.header {
+    background-color: #0d6efd;
+    color: white;
+    text-align: center;
+    padding: 25px;
+}
+
+.appointment-box {
+    background-color: white;
+    width: 90%;
+    max-width: 600px;
+    margin: 40px auto;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.appointment-box h2 {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.form-group {
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: bold;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+.btn {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    background-color: #0d6efd;
+    color: white;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.btn:hover {
+    background-color: #084298;
+}
+
+.back {
+    display: block;
+    text-align: center;
+    margin-top: 15px;
+    text-decoration: none;
+    color: #0d6efd;
+}
+
+.error {
+    color: red;
+    font-size: 14px;
+    margin-top: 5px;
+}
+</style>
+</head>
+
+<body>
+
+<header class="header">
+    <h1>Sugam Hospital</h1>
+    <p>Book Your Appointment</p>
+</header>
+
+<div class="appointment-box">
+
+    <h2>Patient Details</h2>
+
+    <form id="appointmentForm">
+
+        <!-- PATIENT NAME -->
+        <div class="form-group">
+            <label>Patient Name</label>
+
+            <input
+                type="text"
+                id="patientName"
+                placeholder="Enter patient name"
+            >
+
+            <p id="nameError" class="error"></p>
+        </div>
+
+
+        <!-- FATHER NAME -->
+        <div class="form-group">
+
+            <label>Father's Name</label>
+
+            <input
+                type="text"
+                id="fatherName"
+                placeholder="Enter father's name"
+            >
+
+            <p id="fatherError" class="error"></p>
+
+        </div>
+
+
+        <!-- AGE -->
+        <div class="form-group">
+
+            <label>Age</label>
+
+            <input
+                type="number"
+                id="age"
+                placeholder="Enter age"
+                min="1"
+                max="120"
+            >
+
+            <p id="ageError" class="error"></p>
+
+        </div>
+
+
+        <!-- PLACE -->
+        <div class="form-group">
+
+            <label>Place</label>
+
+            <input
+                type="text"
+                id="place"
+                placeholder="Enter your place"
+            >
+
+            <p id="placeError" class="error"></p>
+
+        </div>
+
+
+        <!-- PHONE -->
+        <div class="form-group">
+
+            <label>Phone Number</label>
+
+            <input
+                type="tel"
+                id="phone"
+                placeholder="Enter 10 digit phone number"
+                maxlength="10"
+            >
+
+            <p id="phoneError" class="error"></p>
+
+        </div>
+
+
+        <!-- DEPARTMENT -->
+        <div class="form-group">
+
+            <label>Select Department</label>
+
+            <select id="department">
+
+                <option value="">
+                    Select Department
+                </option>
+
+                <option value="General Medicine">
+                    General Medicine
+                </option>
+
+                <option value="Cardiology">
+                    Cardiology
+                </option>
+
+                <option value="Dermatology">
+                    Dermatology
+                </option>
+
+                <option value="Orthopedics">
+                    Orthopedics
+                </option>
+
+                <option value="ENT">
+                    ENT
+                </option>
+
+                <option value="Pediatrics">
+                    Pediatrics
+                </option>
+
+            </select>
+
+            <p id="departmentError" class="error"></p>
+
+        </div>
+
+
+        <!-- DOCTOR -->
+        <div class="form-group">
+
+            <label>Select Doctor</label>
+
+            <select id="doctor">
+
+                <option value="">
+                    Select Department First
+                </option>
+
+            </select>
+
+            <p id="doctorError" class="error"></p>
+
+        </div>
+
+
+        <!-- DATE -->
+        <div class="form-group">
+
+            <label>Appointment Date</label>
+
+            <input
+                type="date"
+                id="date"
+            >
+
+            <p id="dateError" class="error"></p>
+
+        </div>
+
+
+        <!-- TIME -->
+        <div class="form-group">
+
+            <label>Appointment Time</label>
+
+            <select id="time">
+
+                <option value="">
+                    Select Appointment Date First
+                </option>
+
+            </select>
+
+            <p id="timeError" class="error"></p>
+
+        </div>
+
+
+        <button
+            type="submit"
+            class="btn"
+        >
+            Book Appointment
+        </button>
+
+    </form>
+
+
+    <a href="hospital.html" class="back">
+        ← Back to Home
+    </a>
+
+</div>
+
+
+<script>
+
+/* =====================================================
+   TODAY'S DATE
+===================================================== */
+
+let today = new Date();
+
+let year = today.getFullYear();
+
+let month = String(
+    today.getMonth() + 1
+).padStart(2, "0");
+
+let day = String(
+    today.getDate()
+).padStart(2, "0");
+
+let todayDate =
+    year + "-" +
+    month + "-" +
+    day;
+
+
+/* Prevent past dates */
+
+document.getElementById("date").min = todayDate;
+
+
+/* =====================================================
+   DOCTOR DATA
+===================================================== */
+
+let doctors = [];
+
+
+/* =====================================================
+   LOAD DOCTORS FROM DJANGO
+===================================================== */
+
+async function loadDoctors() {
+
+    try {
+
+        let response = await fetch(
+            "http://127.0.0.1:8000/api/doctors/"
+        );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Unable to load doctors"
+            );
+
+        }
+
+
+        let data = await response.json();
+
+
+        doctors = data;
+
+
+        console.log(
+            "Doctors loaded from Django:",
+            doctors
+        );
+
+
+    }
+    catch (error) {
+
+        console.log(
+            "Error loading doctors:",
+            error
+        );
+
+    }
+
+}
+
+
+/* Load doctors when page opens */
+
+loadDoctors();
+
+
+/* =====================================================
+   DEPARTMENT CHANGE
+===================================================== */
+
+document
+.getElementById("department")
+.addEventListener(
+    "change",
+    function() {
+
+        let selectedDepartment =
+            this.value.trim().toLowerCase();
+
+
+        let doctorSelect =
+            document.getElementById("doctor");
+
+
+        /*
+           Clear old doctors
+        */
+
+        doctorSelect.innerHTML = "";
+
+
+        /*
+           If department not selected
+        */
+
+        if (selectedDepartment === "") {
+
+            doctorSelect.innerHTML =
+                `<option value="">
+                    Select Department First
+                </option>`;
+
+            return;
+
+        }
+
+
+        /*
+           Find doctors belonging
+           to selected department
+        */
+
+        let filteredDoctors =
+            doctors.filter(
+                function(doctor) {
+
+                    return doctor.specialization
+                        .trim()
+                        .toLowerCase()
+                        === selectedDepartment;
+
+                }
+            );
+
+
+        console.log(
+            "Selected Department:",
+            selectedDepartment
+        );
+
+
+        console.log(
+            "Filtered Doctors:",
+            filteredDoctors
+        );
+
+
+        /*
+           No doctor found
+        */
+
+        if (filteredDoctors.length === 0) {
+
+            doctorSelect.innerHTML =
+                `<option value="">
+                    No doctors available
+                </option>`;
+
+            return;
+
+        }
+
+
+        /*
+           Add doctors
+        */
+
+        doctorSelect.innerHTML =
+            `<option value="">
+                Select Doctor
+            </option>`;
+
+
+        filteredDoctors.forEach(
+            function(doctor) {
+
+                let option =
+                    document.createElement(
+                        "option"
+                    );
+
+
+                option.value =
+                    doctor.id;
+
+
+                option.textContent =
+                    doctor.name;
+
+
+                doctorSelect.appendChild(
+                    option
+                );
+
+            }
+        );
+
+    }
+);
+
+
+/* =====================================================
+   GENERATE TIME SLOTS
+===================================================== */
+
+function generateTimeSlots() {
+
+    let timeSelect =
+        document.getElementById("time");
+
+
+    let selectedDate =
+        document.getElementById("date").value;
+
+
+    timeSelect.innerHTML =
+        `<option value="">
+            Select Time
+        </option>`;
+
+
+    /*
+       Date not selected
+    */
+
+    if (selectedDate === "") {
+
+        timeSelect.innerHTML =
+            `<option value="">
+                Select Appointment Date First
+            </option>`;
+
+        return;
+
+    }
+
+
+    let currentTime =
+        new Date();
+
+
+    /*
+       Generate 30-minute slots
+       for the complete day
+    */
+
+    for (
+        let hour = 0;
+        hour < 24;
+        hour++
+    ) {
+
+        for (
+            let minute = 0;
+            minute < 60;
+            minute += 30
+        ) {
+
+
+            let slotDate =
+                new Date();
+
+
+            slotDate.setHours(
+                hour,
+                minute,
+                0,
+                0
+            );
+
+
+            /*
+               If today, don't show
+               past time
+            */
+
+            if (
+                selectedDate === todayDate &&
+                slotDate <= currentTime
+            ) {
+
+                continue;
+
+            }
+
+
+            /*
+               Convert to 12-hour format
+            */
+
+            let displayHour =
+                hour % 12;
+
+
+            if (displayHour === 0) {
+
+                displayHour = 12;
+
+            }
+
+
+            let ampm =
+                hour < 12
+                ? "AM"
+                : "PM";
+
+
+            let displayMinute =
+                String(minute)
+                .padStart(2, "0");
+
+
+            let timeText =
+                displayHour +
+                ":" +
+                displayMinute +
+                " " +
+                ampm;
+
+
+            let option =
+                document.createElement(
+                    "option"
+                );
+
+
+            option.value =
+                timeText;
+
+
+            option.textContent =
+                timeText;
+
+
+            timeSelect.appendChild(
+                option
+            );
+
+        }
+
+    }
+
+}
+
+
+/* =====================================================
+   DATE CHANGE
+===================================================== */
+
+document
+.getElementById("date")
+.addEventListener(
+    "change",
+    function() {
+
+
+        /*
+           Prevent past date
+        */
+
+        if (this.value < todayDate) {
+
+            document.getElementById(
+                "dateError"
+            ).innerText =
+                "Past dates are not allowed.";
+
+
+            this.value = "";
+
+
+            document.getElementById(
+                "time"
+            ).innerHTML =
+                `<option value="">
+                    Select Appointment Date First
+                </option>`;
+
+
+            return;
+
+        }
+
+
+        document.getElementById(
+            "dateError"
+        ).innerText = "";
+
+
+        generateTimeSlots();
+
+    }
+);
+
+
+/* =====================================================
+   FORM SUBMISSION
+===================================================== */
+
+document
+.getElementById("appointmentForm")
+.addEventListener(
+    "submit",
+    async function(event) {
+
+
+        /*
+           Stop normal form submission
+        */
+
+        event.preventDefault();
+
+
+        /* Get values */
+
+        let name =
+            document
+            .getElementById("patientName")
+            .value
+            .trim();
+
+
+        let fatherName =
+            document
+            .getElementById("fatherName")
+            .value
+            .trim();
+
+
+        let age =
+            document
+            .getElementById("age")
+            .value;
+
+
+        let place =
+            document
+            .getElementById("place")
+            .value
+            .trim();
+
+
+        let phone =
+            document
+            .getElementById("phone")
+            .value
+            .trim();
+
+
+        let department =
+            document
+            .getElementById("department")
+            .value;
+
+
+        let doctorId =
+            document
+            .getElementById("doctor")
+            .value;
+
+
+        let date =
+            document
+            .getElementById("date")
+            .value;
+
+
+        let time =
+            document
+            .getElementById("time")
+            .value;
+
+
+        /* Clear errors */
+
+        document.getElementById(
+            "nameError"
+        ).innerText = "";
+
+
+        document.getElementById(
+            "fatherError"
+        ).innerText = "";
+
+
+        document.getElementById(
+            "ageError"
+        ).innerText = "";
+
+
+        document.getElementById(
+            "placeError"
+        ).innerText = "";
+
+
+        document.getElementById(
+            "phoneError"
+        ).innerText = "";
+
+
+        document.getElementById(
+            "departmentError"
+        ).innerText = "";
+
+
+        document.getElementById(
+            "doctorError"
+        ).innerText = "";
+
+
+        document.getElementById(
+            "dateError"
+        ).innerText = "";
+
+
+        document.getElementById(
+            "timeError"
+        ).innerText = "";
+
+
+        /* Validation */
+
+        let valid = true;
+
+
+        if (name === "") {
+
+            document.getElementById(
+                "nameError"
+            ).innerText =
+                "Please enter patient name.";
+
+            valid = false;
+
+        }
+
+
+        if (fatherName === "") {
+
+            document.getElementById(
+                "fatherError"
+            ).innerText =
+                "Please enter father's name.";
+
+            valid = false;
+
+        }
+
+
+        if (
+            age === "" ||
+            age < 1 ||
+            age > 120
+        ) {
+
+            document.getElementById(
+                "ageError"
+            ).innerText =
+                "Please enter a valid age.";
+
+            valid = false;
+
+        }
+
+
+        if (place === "") {
+
+            document.getElementById(
+                "placeError"
+            ).innerText =
+                "Please enter your place.";
+
+            valid = false;
+
+        }
+
+
+        if (
+            !/^[0-9]{10}$/.test(phone)
+        ) {
+
+            document.getElementById(
+                "phoneError"
+            ).innerText =
+                "Please enter a valid 10 digit phone number.";
+
+            valid = false;
+
+        }
+
+
+        if (department === "") {
+
+            document.getElementById(
+                "departmentError"
+            ).innerText =
+                "Please select a department.";
+
+            valid = false;
+
+        }
+
+
+        if (doctorId === "") {
+
+            document.getElementById(
+                "doctorError"
+            ).innerText =
+                "Please select a doctor.";
+
+            valid = false;
+
+        }
+
+
+        if (date === "") {
+
+            document.getElementById(
+                "dateError"
+            ).innerText =
+                "Please select appointment date.";
+
+            valid = false;
+
+        }
+        else if (date < todayDate) {
+
+            document.getElementById(
+                "dateError"
+            ).innerText =
+                "Past dates are not allowed.";
+
+            valid = false;
+
+        }
+
+
+        if (time === "") {
+
+            document.getElementById(
+                "timeError"
+            ).innerText =
+                "Please select appointment time.";
+
+            valid = false;
+
+        }
+
+
+        /*
+           Stop if validation fails
+        */
+
+        if (!valid) {
+
+            return;
+
+        }
+
+
+        /* =================================================
+           FIND SELECTED DOCTOR
+        ================================================= */
+
+        let selectedDoctor =
+            doctors.find(
+                function(doctor) {
+
+                    return String(doctor.id)
+                        === String(doctorId);
+
+                }
+            );
+
+
+        if (!selectedDoctor) {
+
+            alert(
+                "Doctor information not found."
+            );
+
+            return;
+
+        }
+
+
+        /*
+           Get hospital ID from doctor
+        */
+
+        let hospitalId =
+            selectedDoctor.hospital_id;
+
+
+        /* =================================================
+           GENERATE TOKEN
+        ================================================= */
+
+        let tokenNumber =
+            "A-" +
+            (
+                Math.floor(
+                    Math.random() * 90
+                ) + 10
+            );
+
+
+        console.log(
+            "Token:",
+            tokenNumber
+        );
+
+
+        /* =================================================
+           SEND DATA TO DJANGO
+        ================================================= */
+
+        let formData =
+            new FormData();
+
+
+        formData.append(
+            "hospital_id",
+            hospitalId
+        );
+
+
+        formData.append(
+            "doctor_id",
+            doctorId
+        );
+
+
+        formData.append(
+            "patient_name",
+            name
+        );
+
+
+        formData.append(
+            "father_name",
+            fatherName
+        );
+
+
+        formData.append(
+            "age",
+            age
+        );
+
+
+        formData.append(
+            "place",
+            place
+        );
+
+
+        formData.append(
+            "phone",
+            phone
+        );
+
+
+        formData.append(
+            "appointment_date",
+            date
+        );
+
+
+        formData.append(
+            "appointment_time",
+            time
+        );
+
+
+        formData.append(
+            "token_number",
+            tokenNumber
+        );
+
+
+        /* =================================================
+           API REQUEST
+        ================================================= */
+
+        try {
+
+            let response =
+                await fetch(
+                    "http://127.0.0.1:8000/api/appointments/",
+                    {
+                        method: "POST",
+                        body: formData
+                    }
+                );
+
+
+            let result =
+                await response.json();
+
+
+            console.log(
+                "Appointment response:",
+                result
+            );
+
+
+            /* Appointment successful */
+
+            if (result.success) {
+
+
+                /*
+                   Save appointment details
+                   for token page
+                */
+
+                localStorage.setItem(
+                    "patientName",
+                    name
+                );
+
+
+                localStorage.setItem(
+                    "fatherName",
+                    fatherName
+                );
+
+
+                localStorage.setItem(
+                    "age",
+                    age
+                );
+
+
+                localStorage.setItem(
+                    "place",
+                    place
+                );
+
+
+                localStorage.setItem(
+                    "phone",
+                    phone
+                );
+
+
+                localStorage.setItem(
+                    "department",
+                    department
+                );
+
+
+                localStorage.setItem(
+                    "doctor",
+                    selectedDoctor.name
+                );
+
+
+                localStorage.setItem(
+                    "date",
+                    date
+                );
+
+
+                localStorage.setItem(
+                    "time",
+                    time
+                );
+
+
+                localStorage.setItem(
+                    "token",
+                    result.token_number
+                );
+
+
+                localStorage.setItem(
+                    "appointmentId",
+                    result.appointment_id
+                );
+
+
+                /*
+                   Go to token page
+                */
+
+                window.location.href =
+                    "token.html";
+
+            }
+            else {
+
+                alert(
+                    result.message ||
+                    "Appointment booking failed."
+                );
+
+            }
+
+        }
+        catch (error) {
+
+            console.log(
+                "Booking error:",
+                error
+            );
+
+
+            alert(
+                "Unable to connect to Django server."
+            );
+
+        }
+
+    }
+);
+
+</script>
+
+</body>
+</html>

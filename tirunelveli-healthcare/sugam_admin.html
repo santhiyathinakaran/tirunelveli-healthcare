@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sugam Health Centre | Secure Role-Based Portals</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<style>
+  body { background: #0f172a; color: #f8fafc; font-family: 'Segoe UI', Tahoma, sans-serif; padding-bottom: 50px; }
+  .hosp-header { background: #1e293b; border-bottom: 3px solid #0284c7; padding: 18px 5%; }
+  .card-box { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  .live-dot { width: 10px; height: 10px; background: #10b981; border-radius: 50%; display: inline-block; animation: pulseDot 1.5s infinite; }
+  @keyframes pulseDot { 0%{transform:scale(0.9);opacity:0.7;} 50%{transform:scale(1.3);opacity:1;} 100%{transform:scale(0.9);opacity:0.7;} }
+</style>
+</head>
+<body>
+
+<!-- SUGAM NODE HEADER -->
+<div class="hosp-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="live-dot"></span>
+      <span class="badge bg-primary text-uppercase" id="portalBadgeTitle">Sugam Hospital Secure Gateway</span>
+    </div>
+    <h4 class="fw-bold text-white mb-0 mt-1" id="portalMainTitle">Sugam Health Centre - Role Authentication</h4>
+    <small class="text-secondary">Perumal South Car Street, Junction, Tirunelveli</small>
+  </div>
+  <div>
+    <a href="hospital.html" target="_blank" class="btn btn-info btn-sm fw-bold"><i class="bi bi-eye"></i> View Main Patient Grid</a>
+  </div>
+</div>
+
+<div class="container my-4">
+
+  <!-- ================= 1. LOGIN SCREEN ================= -->
+  <div id="sugamLoginScreen" class="row justify-content-center mt-4">
+    <div class="col-md-5">
+      <div class="card-box shadow-lg p-4">
+        <h3 class="fw-bold text-white mb-1 text-center">🏥 Sugam Hospital Node</h3>
+        <small class="text-secondary d-block mb-4 text-center">Enter credentials for Admin or Receptionist desk</small>
+
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-info">Select User Role</label>
+          <select id="authRoleSelect" class="form-select bg-dark text-white border-secondary" onchange="updateDefaultCredentials()">
+            <option value="Admin">Sugam Hospital Administrator</option>
+            <option value="Receptionist">Sugam Triage Nurse / Receptionist Desk</option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-info">Username</label>
+          <input type="text" id="authUsername" class="form-control bg-dark text-white border-secondary" placeholder="Enter username">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-info">Password</label>
+          <input type="password" id="authPassword" class="form-control bg-dark text-white border-secondary" placeholder="Enter password">
+          <small class="text-muted d-block mt-1" id="credentialHint" style="font-size:11px;">Hint: admin / SugamAdmin@123</small>
+        </div>
+
+        <button class="btn btn-primary w-100 fw-bold py-2 mt-2 shadow" onclick="executeSugamAuthLogin()">
+          <i class="bi bi-box-arrow-in-right me-2"></i> Login to Portal ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 2. SUGAM HOSPITAL ADMIN DASHBOARD ================= -->
+  <div id="sugamAdminDashboard" style="display:none;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="fw-bold text-warning mb-0"><i class="bi bi-speedometer2 me-2"></i>Sugam Hospital Administrator Command Center</h5>
+      <button class="btn btn-outline-danger btn-sm fw-bold" onclick="sugamLogout()"><i class="bi bi-power"></i> Logout</button>
+    </div>
+
+    <!-- STATS METRICS -->
+    <div class="row g-4 mb-4">
+      <div class="col-md-4">
+        <div class="card-box text-center">
+          <div class="text-secondary small fw-bold">SUGAM OUTPATIENTS (OPD)</div>
+          <div class="display-6 fw-bold text-success my-1" id="sugamStatOpd">12</div>
+          <small class="text-muted">Instant Walk-ins</small>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card-box text-center">
+          <div class="text-secondary small fw-bold">PRE-BOOKED PATIENTS</div>
+          <div class="display-6 fw-bold text-info my-1" id="sugamStatPrebook">4</div>
+          <small class="text-muted">Slot Reservations</small>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card-box text-center">
+          <div class="text-secondary small fw-bold">ACTIVE DOCTORS</div>
+          <div class="display-6 fw-bold text-danger my-1" id="sugamStatDocCount">5</div>
+          <small class="text-muted">On Roster</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- DOCTOR ADD & REMOVE MANAGEMENT -->
+    <div class="card-box">
+      <h5 class="fw-bold text-info mb-3"><i class="bi bi-people-fill me-2"></i>Sugam Doctor Roster Management (Add / Remove)</h5>
+      <p class="text-secondary small">புதிய மருத்துவரைச் சேர்க்கும்போது அவர்களின் பாலினம் (Gender) தேர்ந்தெடுக்கவும். இது மெயின் வெப்சைட்டில் சரியான ஐகானுடன் (👨‍⚕️ / 👩‍⚕️) உடனுக்குடன் அப்டேட் ஆகும்:</p>
+      
+      <div class="row g-2 mb-3">
+        <div class="col-md-3">
+          <input type="text" id="newDocName" class="form-control bg-dark text-white border-secondary" placeholder="Doctor Name (e.g. Dr. Rajesh)">
+        </div>
+        <div class="col-md-3">
+          <select id="newDocDept" class="form-select bg-dark text-white border-secondary">
+            <option value="Cardiology">Cardiology</option>
+            <option value="Orthopedics">Orthopedics</option>
+            <option value="General Medicine">General Medicine</option>
+            <option value="Pediatrics">Pediatrics</option>
+            <option value="Dermatology">Dermatology</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <input type="text" id="newDocExp" class="form-control bg-dark text-white border-secondary" placeholder="Exp (e.g. 8 Yrs)">
+        </div>
+        <div class="col-md-2">
+          <select id="newDocGender" class="form-select bg-dark text-white border-secondary">
+            <option value="Male">Male 👨‍⚕️</option>
+            <option value="Female">Female 👩‍⚕️</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button class="btn btn-success w-100 fw-bold" onclick="addDoctorToSugam()">+ Add</button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-dark table-sm align-middle mb-0">
+          <thead>
+            <tr class="text-secondary small">
+              <th>Doctor Name</th>
+              <th>Department</th>
+              <th>Gender</th>
+              <th>Experience</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="sugamAdminDoctorTable">
+            <!-- Loaded dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 3. SUGAM RECEPTIONIST / NURSE DESK ================= -->
+  <div id="sugamReceptionistDashboard" style="display:none;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="fw-bold text-success mb-0"><i class="bi bi-headset me-2"></i>Sugam Triage Nurse & Receptionist Live Desk</h5>
+      <button class="btn btn-outline-danger btn-sm fw-bold" onclick="sugamLogout()"><i class="bi bi-power"></i> Logout</button>
+    </div>
+
+    <div class="row g-4">
+      <!-- DOCTOR STATUS MANAGER (Full Width) -->
+      <div class="col-md-12">
+        <div class="card-box h-100">
+          <h5 class="fw-bold text-success mb-2"><i class="bi bi-stethoscope me-2"></i>Sugam Doctors Live Status Manager</h5>
+          <p class="text-secondary small">மருத்துவமனைக்கு வரும் நோயாளிகளுக்காக டாக்டர்களின் லைவ் ஸ்டேட்டஸை மாற்றவும்:</p>
+          
+          <div class="table-responsive mt-3">
+            <table class="table table-dark table-sm align-middle mb-0">
+              <thead>
+                <tr class="small text-secondary">
+                  <th>Doctor Name & Dept</th>
+                  <th>Current Status</th>
+                  <th>Quick Actions (Update Live)</th>
+                </tr>
+              </thead>
+              <tbody id="sugamReceptionistDoctorTable">
+                <!-- Loaded via Javascript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const gridBroadcast = new BroadcastChannel('nellai_healthcare_grid_channel');
+
+let customDoctors = JSON.parse(localStorage.getItem('sugam_custom_docs') || JSON.stringify([
+  {name: "Dr. P. Santhiya", dept: "Cardiology", exp: "8 Yrs", gender: "Female"},
+  {name: "Dr. S. Karthi", dept: "Cardiology", exp: "12 Yrs", gender: "Male"},
+  {name: "Dr. R. Shalini", dept: "Cardiology", exp: "6 Yrs", gender: "Female"},
+  {name: "Dr. M. Senthil Kumar", dept: "Orthopedics", exp: "10 Yrs", gender: "Male"},
+  {name: "Dr. K. Anand", dept: "Orthopedics", exp: "9 Yrs", gender: "Male"},
+  {name: "Dr. K. Ramesh", dept: "General Medicine", exp: "12 Yrs", gender: "Male"},
+  {name: "Dr. V. Deepa", dept: "General Medicine", exp: "7 Yrs", gender: "Female"},
+  {name: "Dr. A. Meenakshi", dept: "Pediatrics", exp: "14 Yrs", gender: "Female"},
+  {name: "Dr. S. Vignesh", dept: "Pediatrics", exp: "5 Yrs", gender: "Male"},
+  {name: "Dr. N. Divya", dept: "Dermatology", exp: "6 Yrs", gender: "Female"}
+]));
+
+function updateDefaultCredentials() {
+  let role = document.getElementById("authRoleSelect").value;
+  let hint = document.getElementById("credentialHint");
+  let userField = document.getElementById("authUsername");
+  let passField = document.getElementById("authPassword");
+
+  if(role === 'Admin') {
+    userField.value = "admin";
+    passField.value = "SugamAdmin@123";
+    hint.innerText = "Username: admin | Password: SugamAdmin@123";
+  } else {
+    userField.value = "receptionist";
+    passField.value = "SugamRec@123";
+    hint.innerText = "Username: receptionist | Password: SugamRec@123";
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  updateDefaultCredentials();
+});
+
+function executeSugamAuthLogin() {
+  let role = document.getElementById("authRoleSelect").value;
+  let uInput = document.getElementById("authUsername").value.trim();
+  let pInput = document.getElementById("authPassword").value.trim();
+
+  if (role === 'Admin') {
+    if (uInput !== 'admin' || pInput !== 'SugamAdmin@123') {
+      alert("⚠️ தவறான Admin Username அல்லது Password!");
+      return;
+    }
+  } else {
+    if (uInput !== 'receptionist' || pInput !== 'SugamRec@123') {
+      alert("⚠️ தவறான Receptionist Username அல்லது Password!");
+      return;
+    }
+  }
+
+  document.getElementById("sugamLoginScreen").style.display = "none";
+
+  if(role === 'Admin') {
+    document.getElementById("portalBadgeTitle").innerText = "Sugam Hospital Administrator";
+    document.getElementById("portalMainTitle").innerText = "Sugam Hospital - Management & Doctors";
+    document.getElementById("sugamAdminDashboard").style.display = "block";
+    document.getElementById("sugamReceptionistDashboard").style.display = "none";
+    initSugamAdminData();
+  } else {
+    document.getElementById("portalBadgeTitle").innerText = "Sugam Triage & Reception Desk";
+    document.getElementById("portalMainTitle").innerText = "Sugam Hospital - Receptionist Control";
+    document.getElementById("sugamAdminDashboard").style.display = "none";
+    document.getElementById("sugamReceptionistDashboard").style.display = "block";
+    initSugamReceptionistData();
+  }
+}
+
+function sugamLogout() {
+  document.getElementById("sugamLoginScreen").style.display = "block";
+  document.getElementById("sugamAdminDashboard").style.display = "none";
+  document.getElementById("sugamReceptionistDashboard").style.display = "none";
+  document.getElementById("portalBadgeTitle").innerText = "Sugam Hospital Secure Gateway";
+  document.getElementById("portalMainTitle").innerText = "Sugam Health Centre - Role Authentication";
+  updateDefaultCredentials();
+}
+
+// ADMIN FUNCTIONS
+function initSugamAdminData() {
+  renderAdminDoctorTable();
+}
+
+function renderAdminDoctorTable() {
+  let tbody = document.getElementById("sugamAdminDoctorTable");
+  tbody.innerHTML = "";
+  customDoctors.forEach((doc, idx) => {
+    tbody.innerHTML += `
+      <tr>
+        <td><b>${doc.name}</b></td>
+        <td><span class="badge bg-info">${doc.dept}</span></td>
+        <td><span class="badge bg-secondary">${doc.gender || 'Male'}</span></td>
+        <td>${doc.exp}</td>
+        <td><button class="btn btn-sm btn-outline-danger py-0 fw-bold" onclick="removeDoctor(${idx})">Remove</button></td>
+      </tr>
+    `;
+  });
+}
+
+function addDoctorToSugam() {
+  let name = document.getElementById("newDocName").value.trim();
+  let dept = document.getElementById("newDocDept").value;
+  let exp = document.getElementById("newDocExp").value.trim() || "5 Yrs";
+  let gender = document.getElementById("newDocGender").value;
+
+  if(!name) { alert("தயவுசெய்து டாக்டர் பெயரை உள்ளிடவும்."); return; }
+
+  customDoctors.push({name: name, dept: dept, exp: exp, gender: gender});
+  localStorage.setItem('sugam_custom_docs', JSON.stringify(customDoctors));
+  
+  document.getElementById("newDocName").value = "";
+  document.getElementById("newDocExp").value = "";
+  renderAdminDoctorTable();
+  document.getElementById("sugamStatDocCount").innerText = customDoctors.length;
+
+  gridBroadcast.postMessage({
+    type: 'DOCTOR_ROSTER_UPDATE',
+    hospital: 'Sugam Health Centre',
+    doctors: customDoctors
+  });
+  alert(`✓ ${name} (${dept} - ${gender}) வெற்றிகரமாக சுகம் மருத்துவமனையில் சேர்க்கப்பட்டார்!`);
+}
+
+function removeDoctor(idx) {
+  customDoctors.splice(idx, 1);
+  localStorage.setItem('sugam_custom_docs', JSON.stringify(customDoctors));
+  renderAdminDoctorTable();
+  document.getElementById("sugamStatDocCount").innerText = customDoctors.length;
+
+  gridBroadcast.postMessage({
+    type: 'DOCTOR_ROSTER_UPDATE',
+    hospital: 'Sugam Health Centre',
+    doctors: customDoctors
+  });
+  alert(`✓ Doctor removed.`);
+}
+
+// RECEPTIONIST FUNCTIONS
+function initSugamReceptionistData() {
+  renderReceptionistTable();
+}
+
+function renderReceptionistTable() {
+  let tbody = document.getElementById("sugamReceptionistDoctorTable");
+  tbody.innerHTML = "";
+  customDoctors.forEach(doc => {
+    let status = localStorage.getItem(`status_${doc.name}`) || 'Available';
+    let badgeClass = status === 'Available' ? 'bg-success' : 'bg-danger';
+    
+    tbody.innerHTML += `
+      <tr>
+        <td><b>${doc.name}</b><br><small class="text-info">${doc.dept}</small></td>
+        <td><span class="badge ${badgeClass}">${status}</span></td>
+        <td>
+          <button class="btn btn-sm btn-success py-0 me-1" onclick="updateDocStatus('${doc.name}', 'Available', 0)">Available</button>
+          <button class="btn btn-sm btn-danger py-0 me-1" onclick="updateDocStatus('${doc.name}', 'In Surgery', 30)">Surgery</button>
+          <button class="btn btn-sm btn-secondary py-0" onclick="updateDocStatus('${doc.name}', 'On Leave', 0)">Leave</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+function updateDocStatus(docName, status, wait) {
+  localStorage.setItem(`status_${docName}`, status);
+  localStorage.setItem(`wait_${docName}`, wait);
+  renderReceptionistTable();
+
+  gridBroadcast.postMessage({
+    type: 'DOCTOR_STATUS_UPDATE',
+    hospital: 'Sugam Health Centre (Junction)',
+    doctor: docName,
+    status: status,
+    waitMins: wait
+  });
+
+  alert(`✓ [Live Updated]: ${docName} நிலை "${status}" என மெயின் வெப்சைட்டுக்கு அனுப்பப்பட்டது!`);
+}
+</script>
+</body>
+</html>

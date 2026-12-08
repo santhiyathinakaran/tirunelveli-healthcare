@@ -1,0 +1,38 @@
+{% extends "staff_base.html" %}
+{% block title %}Nurse Dashboard{% endblock %}
+{% block content %}
+<h2>Doctor Availability - Control Panel</h2>
+<div class="cards">
+  <div class="card stat ok"><div class="n" id="s_av">0</div><div class="l">Doctors available</div></div>
+  <div class="card stat warn"><div class="n" id="s_bz">0</div><div class="l">Busy / In surgery</div></div>
+  <div class="card stat bad"><div class="n" id="s_lv">0</div><div class="l">On leave</div></div>
+</div>
+<div class="card" style="margin-top:14px">
+  <div class="tabs"><select id="deptFilter" onchange="render()" style="width:auto"><option value="">All departments</option></select></div>
+  <div class="scroll" style="max-height:560px"><table><thead><tr><th>Doctor</th><th>Department</th><th>Exp</th><th>Status</th><th>Today (open / total)</th><th>Change availability</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let DOCS=[];
+async function load(){
+  const d=await api('/api/nurse/dashboard/'); DOCS=d.doctors;
+  s_av.textContent=d.summary.available; s_bz.textContent=d.summary.busy; s_lv.textContent=d.summary.leave;
+  const f=document.getElementById('deptFilter'), cur=f.value;
+  const depts=[...new Set(DOCS.map(x=>x.department))];
+  f.innerHTML='<option value="">All departments</option>'+depts.map(x=>`<option ${x===cur?'selected':''}>${x}</option>`).join('');
+  render();
+}
+function render(){
+  const f=deptFilter.value;
+  rows.innerHTML=DOCS.filter(x=>!f||x.department===f).map(x=>`<tr><td><b>${esc(x.name)}</b><div class="muted">${esc(x.qualification)}</div></td><td>${esc(x.department)}</td><td>${x.experience} yrs</td><td>${pill(x.status)}</td>
+    <td>${x.today_open} / ${x.today_total}</td><td>
+    <button class="btn g" ${x.status==='Available'?'disabled':''} onclick="setS(${x.id},'Available')">Free</button>
+    <button class="btn o" ${x.status==='Busy'?'disabled':''} onclick="setS(${x.id},'Busy')">Busy</button>
+    <button class="btn s" ${x.status==='In Surgery'?'disabled':''} onclick="setS(${x.id},'In Surgery')">Surgery</button>
+    <button class="btn r" ${x.status==='On Leave'?'disabled':''} onclick="setS(${x.id},'On Leave')">Leave</button></td></tr>`).join('');
+}
+async function setS(id,s){ await api('/api/nurse/doctor-status/',{doctor_id:id,status:s}); toast('Availability updated'); load(); }
+load(); setInterval(load,20000);
+</script>
+{% endblock %}

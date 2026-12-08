@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Receptionist Dashboard - Sugam Hospital</title>
+
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+
+        body {
+
+            font-family: Arial, sans-serif;
+
+            background-color: #f4f8fb;
+        }
+
+
+
+        /* ================= HEADER ================= */
+
+        .header {
+
+            background-color: #0d6efd;
+
+            color: white;
+
+            padding: 20px 40px;
+
+            display: flex;
+
+            justify-content: space-between;
+
+            align-items: center;
+        }
+
+
+        .header h1 {
+            margin-bottom: 5px;
+        }
+
+
+        .logout {
+
+            color: white;
+
+            text-decoration: none;
+
+            background-color: #dc3545;
+
+            padding: 10px 18px;
+
+            border-radius: 5px;
+        }
+
+
+        .logout:hover {
+
+            background-color: #bb2d3b;
+        }
+
+
+
+        /* ================= MAIN ================= */
+
+        .container {
+
+            width: 90%;
+
+            max-width: 1200px;
+
+            margin: 30px auto;
+        }
+
+
+        .welcome {
+
+            margin-bottom: 25px;
+        }
+
+
+
+        /* ================= CARDS ================= */
+
+        .cards {
+
+            display: flex;
+
+            gap: 20px;
+
+            flex-wrap: wrap;
+        }
+
+
+        .card {
+
+            background-color: white;
+
+            flex: 1;
+
+            min-width: 200px;
+
+            padding: 25px;
+
+            border-radius: 10px;
+
+            text-align: center;
+
+            box-shadow:
+                0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+
+        .card h3 {
+
+            margin-bottom: 10px;
+        }
+
+
+        .number {
+
+            font-size: 30px;
+
+            font-weight: bold;
+
+            color: #0d6efd;
+        }
+
+
+
+        /* ================= ACTIONS ================= */
+
+        .actions {
+
+            background-color: white;
+
+            margin-top: 30px;
+
+            padding: 25px;
+
+            border-radius: 10px;
+
+            box-shadow:
+                0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+
+        .actions h2 {
+
+            margin-bottom: 20px;
+        }
+
+
+        .buttons {
+
+            display: flex;
+
+            gap: 15px;
+
+            flex-wrap: wrap;
+        }
+
+
+        .btn {
+
+            padding: 12px 20px;
+
+            border: none;
+
+            border-radius: 6px;
+
+            color: white;
+
+            background-color: #0d6efd;
+
+            cursor: pointer;
+        }
+
+
+        .btn:hover {
+
+            background-color: #084298;
+        }
+
+
+
+        /* ================= APPOINTMENT FORM ================= */
+
+        .appointment-form {
+
+            display: none;
+
+            background-color: #f8fafc;
+
+            margin-top: 20px;
+
+            padding: 20px;
+
+            border-radius: 8px;
+        }
+
+
+        .appointment-form h3 {
+
+            margin-bottom: 15px;
+
+            color: #0d6efd;
+        }
+
+
+        .form-group {
+
+            margin-bottom: 15px;
+        }
+
+
+        .form-group label {
+
+            display: block;
+
+            margin-bottom: 6px;
+
+            font-weight: bold;
+        }
+
+
+        .form-group input,
+        .form-group select {
+
+            width: 100%;
+
+            padding: 10px;
+
+            border: 1px solid #ccc;
+
+            border-radius: 5px;
+        }
+
+
+        .form-group input:focus,
+        .form-group select:focus {
+
+            outline: none;
+
+            border-color: #0d6efd;
+        }
+
+
+        .save-btn {
+
+            background-color: #198754;
+        }
+
+
+        .save-btn:hover {
+
+            background-color: #146c43;
+        }
+
+
+
+        /* ================= APPOINTMENTS ================= */
+
+        .appointments {
+
+            background-color: white;
+
+            margin-top: 30px;
+
+            padding: 25px;
+
+            border-radius: 10px;
+
+            box-shadow:
+                0 4px 10px rgba(0, 0, 0, 0.1);
+
+            overflow-x: auto;
+        }
+
+
+        .appointments h2 {
+
+            margin-bottom: 20px;
+        }
+
+
+        table {
+
+            width: 100%;
+
+            border-collapse: collapse;
+        }
+
+
+        th,
+        td {
+
+            padding: 14px;
+
+            border-bottom: 1px solid #ddd;
+
+            text-align: left;
+        }
+
+
+        th {
+
+            background-color: #f1f5f9;
+        }
+
+
+        /* ================= STATUS ================= */
+
+        .status {
+
+            font-weight: bold;
+        }
+
+
+        .waiting {
+
+            color: orange;
+        }
+
+
+        .checked {
+
+            color: green;
+        }
+
+
+        .completed {
+
+            color: #555;
+        }
+
+
+
+        /* ================= NOTIFICATION ================= */
+
+        .message {
+
+            margin-top: 20px;
+
+            padding: 12px;
+
+            border-radius: 5px;
+
+            display: none;
+        }
+
+
+        .success {
+
+            background-color: #d1e7dd;
+
+            color: #0f5132;
+        }
+
+
+
+        /* ================= MOBILE ================= */
+
+        @media (max-width: 700px) {
+
+            .header {
+
+                padding: 20px;
+
+            }
+
+
+            .header h1 {
+
+                font-size: 22px;
+
+            }
+
+
+            .container {
+
+                width: 95%;
+
+            }
+
+
+            .card {
+
+                min-width: 100%;
+
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <!-- ================= HEADER ================= -->
+
+    <header class="header">
+
+        <div>
+
+            <h1>
+                Sugam Hospital
+            </h1>
+
+            <p>
+                Receptionist Dashboard
+            </p>
+
+        </div>
+
+
+        <a href="staff-login.html"
+           class="logout">
+
+            Logout
+
+        </a>
+
+    </header>
+
+
+
+    <!-- ================= MAIN ================= -->
+
+    <div class="container">
+
+
+        <!-- WELCOME -->
+
+        <div class="welcome">
+
+            <h2>
+                Welcome, Receptionist 👋
+            </h2>
+
+            <p>
+                Manage today's appointments and patient queue.
+            </p>
+
+        </div>
+
+
+
+        <!-- ================= SUMMARY ================= -->
+
+        <div class="cards">
+
+
+            <div class="card">
+
+                <h3>
+                    Today's Appointments
+                </h3>
+
+                <div
+                    class="number"
+                    id="appointmentCount">
+
+                    35
+
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <h3>
+                    Waiting
+                </h3>
+
+                <div
+                    class="number"
+                    id="waitingCount">
+
+                    8
+
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <h3>
+                    Checked-in
+                </h3>
+
+                <div
+                    class="number"
+                    id="checkedCount">
+
+                    12
+
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <h3>
+                    Completed
+                </h3>
+
+                <div
+                    class="number"
+                    id="completedCount">
+
+                    15
+
+                </div>
+
+            </div>
+
+
+        </div>
+
+
+
+        <!-- ================= QUICK ACTIONS ================= -->
+
+        <div class="actions">
+
+            <h2>
+                Quick Actions
+            </h2>
+
+
+            <div class="buttons">
+
+
+                <button
+                    class="btn"
+                    onclick="showAppointmentForm()">
+
+                    + New Appointment
+
+                </button>
+
+
+                <button
+                    class="btn"
+                    onclick="checkInPatient()">
+
+                    ✓ Check-in Patient
+
+                </button>
+
+
+                <button
+                    class="btn"
+                    onclick="generateToken()">
+
+                    🎫 Generate Token
+
+                </button>
+
+
+                <button
+                    class="btn"
+                    onclick="viewQueue()">
+
+                    👥 View Queue
+
+                </button>
+
+
+            </div>
+
+
+
+            <!-- MESSAGE -->
+
+            <div
+                id="message"
+                class="message success">
+
+            </div>
+
+
+
+            <!-- ================= NEW APPOINTMENT FORM ================= -->
+
+            <div
+                id="appointmentForm"
+                class="appointment-form">
+
+
+                <h3>
+                    New Appointment
+                </h3>
+
+
+                <div class="form-group">
+
+                    <label>
+                        Patient Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="patientName"
+                        placeholder="Enter patient name">
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label>
+                        Doctor
+                    </label>
+
+                    <select id="doctorName">
+
+                        <option value="">
+                            Select Doctor
+                        </option>
+
+                        <option value="Dr. Priya">
+                            Dr. Priya
+                        </option>
+
+                        <option value="Dr. Kumar">
+                            Dr. Kumar
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label>
+                        Appointment Time
+                    </label>
+
+                    <input
+                        type="time"
+                        id="appointmentTime">
+
+                </div>
+
+
+                <button
+                    class="btn save-btn"
+                    onclick="saveAppointment()">
+
+                    Save Appointment
+
+                </button>
+
+
+            </div>
+
+
+        </div>
+
+
+
+        <!-- ================= APPOINTMENT TABLE ================= -->
+
+        <div
+            class="appointments"
+            id="appointmentTable">
+
+
+            <h2>
+                Today's Appointments
+            </h2>
+
+
+            <table>
+
+
+                <thead>
+
+                    <tr>
+
+                        <th>
+                            Token
+                        </th>
+
+                        <th>
+                            Patient
+                        </th>
+
+                        <th>
+                            Doctor
+                        </th>
+
+                        <th>
+                            Time
+                        </th>
+
+                        <th>
+                            Status
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody id="appointmentBody">
+
+
+                    <tr>
+
+                        <td>
+                            A-021
+                        </td>
+
+                        <td>
+                            Arun
+                        </td>
+
+                        <td>
+                            Dr. Priya
+                        </td>
+
+                        <td>
+                            10:00 AM
+                        </td>
+
+                        <td class="completed">
+                            Completed
+                        </td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td>
+                            A-022
+                        </td>
+
+                        <td>
+                            Meena
+                        </td>
+
+                        <td>
+                            Dr. Priya
+                        </td>
+
+                        <td>
+                            10:15 AM
+                        </td>
+
+                        <td class="checked">
+                            Checked-in
+                        </td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td>
+                            A-023
+                        </td>
+
+                        <td>
+                            Kumar
+                        </td>
+
+                        <td>
+                            Dr. Kumar
+                        </td>
+
+                        <td>
+                            10:30 AM
+                        </td>
+
+                        <td class="waiting">
+                            Waiting
+                        </td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td>
+                            A-024
+                        </td>
+
+                        <td>
+                            Priya
+                        </td>
+
+                        <td>
+                            Dr. Kumar
+                        </td>
+
+                        <td>
+                            10:45 AM
+                        </td>
+
+                        <td class="waiting">
+                            Waiting
+                        </td>
+
+                    </tr>
+
+
+                </tbody>
+
+            </table>
+
+
+        </div>
+
+
+    </div>
+
+
+
+    <!-- ================= JAVASCRIPT ================= -->
+
+    <script>
+
+
+        /* ==================================
+           SHOW APPOINTMENT FORM
+        ================================== */
+
+
+        function showAppointmentForm() {
+
+
+            let form =
+                document.getElementById(
+                    "appointmentForm"
+                );
+
+
+            if (form.style.display === "none" ||
+                form.style.display === "") {
+
+                form.style.display = "block";
+
+            }
+
+            else {
+
+                form.style.display = "none";
+
+            }
+
+        }
+
+
+
+        /* ==================================
+           GENERATE TOKEN
+        ================================== */
+
+
+        let tokenNumber = 25;
+
+
+        function generateToken() {
+
+
+            tokenNumber++;
+
+
+            let token =
+                "A-" +
+                tokenNumber;
+
+
+            showMessage(
+                "New token generated: " + token
+            );
+
+        }
+
+
+
+        /* ==================================
+           CHECK-IN PATIENT
+        ================================== */
+
+
+        function checkInPatient() {
+
+
+            let waiting =
+                document.getElementById(
+                    "waitingCount"
+                );
+
+
+            let checked =
+                document.getElementById(
+                    "checkedCount"
+                );
+
+
+            if (Number(waiting.innerText) > 0) {
+
+
+                waiting.innerText =
+                    Number(waiting.innerText) - 1;
+
+
+                checked.innerText =
+                    Number(checked.innerText) + 1;
+
+
+                showMessage(
+                    "Patient checked-in successfully."
+                );
+
+            }
+
+            else {
+
+                showMessage(
+                    "No waiting patients."
+                );
+
+            }
+
+        }
+
+
+
+        /* ==================================
+           SAVE APPOINTMENT
+        ================================== */
+
+
+        function saveAppointment() {
+
+
+            let patient =
+                document.getElementById(
+                    "patientName"
+                ).value.trim();
+
+
+            let doctor =
+                document.getElementById(
+                    "doctorName"
+                ).value;
+
+
+            let time =
+                document.getElementById(
+                    "appointmentTime"
+                ).value;
+
+
+            if (patient === "" ||
+                doctor === "" ||
+                time === "") {
+
+
+                showMessage(
+                    "Please fill all appointment details."
+                );
+
+                return;
+
+            }
+
+
+
+            /* Generate token */
+
+            tokenNumber++;
+
+
+            let token =
+                "A-" +
+                tokenNumber;
+
+
+
+            /* Convert time */
+
+            let timeParts =
+                time.split(":");
+
+
+            let hour =
+                Number(timeParts[0]);
+
+
+            let minute =
+                timeParts[1];
+
+
+            let period =
+                hour >= 12 ? "PM" : "AM";
+
+
+            hour =
+                hour % 12 || 12;
+
+
+            let formattedTime =
+                hour +
+                ":" +
+                minute +
+                " " +
+                period;
+
+
+
+            /* Add row */
+
+            let table =
+                document.getElementById(
+                    "appointmentBody"
+                );
+
+
+            let row =
+                table.insertRow();
+
+
+            row.innerHTML = `
+
+                <td>${token}</td>
+
+                <td>${patient}</td>
+
+                <td>${doctor}</td>
+
+                <td>${formattedTime}</td>
+
+                <td class="waiting">
+                    Waiting
+                </td>
+
+            `;
+
+
+
+            /* Update appointment */
+
+            let appointments =
+                document.getElementById(
+                    "appointmentCount"
+                );
+
+
+            appointments.innerText =
+                Number(appointments.innerText) + 1;
+
+
+            let waiting =
+                document.getElementById(
+                    "waitingCount"
+                );
+
+
+            waiting.innerText =
+                Number(waiting.innerText) + 1;
+
+
+
+            /* Clear form */
+
+            document.getElementById(
+                "patientName"
+            ).value = "";
+
+
+            document.getElementById(
+                "doctorName"
+            ).value = "";
+
+
+            document.getElementById(
+                "appointmentTime"
+            ).value = "";
+
+
+
+            showMessage(
+                "Appointment created successfully. Token: "
+                + token
+            );
+
+        }
+
+
+
+        /* ==================================
+           VIEW QUEUE
+        ================================== */
+
+
+        function viewQueue() {
+
+
+            document.getElementById(
+                "appointmentTable"
+            ).scrollIntoView({
+
+                behavior: "smooth"
+
+            });
+
+        }
+
+
+
+        /* ==================================
+           MESSAGE
+        ================================== */
+
+
+        function showMessage(text) {
+
+
+            let message =
+                document.getElementById(
+                    "message"
+                );
+
+
+            message.innerText =
+                text;
+
+
+            message.style.display =
+                "block";
+
+
+            setTimeout(function() {
+
+                message.style.display =
+                    "none";
+
+            }, 3000);
+
+        }
+
+
+    </script>
+
+
+</body>
+
+</html>

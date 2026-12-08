@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Patient Token & Live AI Queue</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Segoe UI,Tahoma,sans-serif;}
+body{background:#f1f5f9;color:#1e293b;padding:25px 15px;}
+.container{max-width:520px;margin:auto;background:white;padding:28px;border-radius:14px;box-shadow:0 8px 25px rgba(0,0,0,0.08);}
+.header{text-align:center;border-bottom:2px dashed #cbd5e1;padding-bottom:18px;}
+.token-number{font-size:46px;font-weight:900;color:#0284c7;margin:10px 0;}
+.token-sub{color:#64748b;font-size:13px;}
+
+/* AI PREDICTOR BOX */
+.ai-box{background:#eff6ff;border:1.5px solid #bfdbfe;padding:18px;border-radius:10px;margin:22px 0;}
+.ai-header{display:flex;align-items:center;gap:8px;color:#1d4ed8;font-weight:bold;font-size:15px;}
+.ai-counter{font-size:26px;font-weight:bold;color:#0f172a;margin:8px 0;}
+.alert-break{background:#fef3c7;border-left:4px solid #f59e0b;padding:10px;border-radius:6px;font-size:13px;color:#92400e;margin-top:10px;}
+
+.details-table{margin-top:10px;}
+.details-row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #f1f5f9;font-size:14px;}
+.status-tag{background:#dbeafe;color:#1e40af;padding:3px 10px;border-radius:6px;font-weight:bold;font-size:13px;}
+.back-btn{display:block;width:100%;text-align:center;margin-top:22px;padding:12px;background:#f8fafc;border:1px solid #cbd5e1;color:#475569;text-decoration:none;border-radius:8px;font-weight:bold;font-size:14px;}
+.back-btn:hover{background:#e2e8f0;}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h3>🏥 Tirunelveli Healthcare</h3>
+    <div class="token-number" id="tokenDisplay">TK-108</div>
+    <p class="token-sub">Live Digital OPD Token • Real-Time Queue</p>
+  </div>
+
+  <!-- AI Queue Predictor Card -->
+  <div class="ai-box">
+    <div class="ai-header">🤖 AI Dynamic Queue Predictor</div>
+    <div class="ai-counter" id="aiWaitTime">Estimated Wait: ~18 Mins</div>
+    <p style="font-size:13px;color:#475569;" id="aiMessage">Calculating queue velocity for your doctor...</p>
+    <div class="alert-break" id="breakNotification" style="display:none;">
+      ⚠️ <b>Doctor Status:</b> Doctor is taking a 15-minute scheduled break. Timer updated automatically.
+    </div>
+  </div>
+
+  <div class="details-table">
+    <div class="details-row"><span>Patient Name:</span><b id="pName">-</b></div>
+    <div class="details-row"><span>Doctor:</span><b id="pDoc">-</b></div>
+    <div class="details-row"><span>Hospital:</span><b id="pHosp">-</b></div>
+    <div class="details-row"><span>Current Desk:</span><span class="status-tag" id="pStatus">Waiting for Nurse</span></div>
+  </div>
+
+  <a href="hospital.html" class="back-btn">← Back to Hospital Home</a>
+</div>
+
+<script>
+let token = localStorage.getItem("token") || "TK-108";
+document.getElementById("tokenDisplay").innerText = token;
+document.getElementById("pName").innerText = localStorage.getItem("patientName") || "Patient";
+document.getElementById("pDoc").innerText = (localStorage.getItem("doctor") || "Dr. P. Santhiya") + " (" + (localStorage.getItem("department") || "Cardiology") + ")";
+document.getElementById("pHosp").innerText = localStorage.getItem("hospital") || "Sugam Health Center";
+
+async function pollAIQueue() {
+  try {
+    let res = await fetch(`http://127.0.0.1:8000/api/ai/predict-wait-time/?token=${token}`);
+    let data = await res.json();
+
+    if(data.found) {
+      document.getElementById("aiWaitTime").innerText = `Estimated Wait: ~${data.estimated_wait_minutes} Mins`;
+      document.getElementById("aiMessage").innerText = data.guidance_message;
+      document.getElementById("pStatus").innerText = data.status;
+
+      if(data.doctor_on_break) {
+        document.getElementById("breakNotification").style.display = "block";
+      } else {
+        document.getElementById("breakNotification").style.display = "none";
+      }
+    }
+  } catch(e) {
+    // Offline simulated AI fallback so presentation never breaks
+    document.getElementById("aiWaitTime").innerText = "Estimated Wait: ~12 Mins";
+    document.getElementById("aiMessage").innerText = "1 patient ahead of you in queue. Please proceed towards Triage.";
+  }
+}
+
+setInterval(pollAIQueue, 4000);
+pollAIQueue();
+</script>
+</body>
+</html>

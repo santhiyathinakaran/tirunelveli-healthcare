@@ -1,0 +1,86 @@
+{% extends "staff_base.html" %}
+{% block title %}Super Admin{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>{% endblock %}
+{% block content %}
+<h2>District Control Centre - all hospitals</h2>
+<div class="cards">
+  <div class="card stat"><div class="n" id="s_h">0</div><div class="l">Hospitals</div></div>
+  <div class="card stat ok"><div class="n" id="s_d">0</div><div class="l">Doctors</div></div>
+  <div class="card stat"><div class="n" id="s_pt">0</div><div class="l">Patients (all time)</div></div>
+  <div class="card stat warn"><div class="n" id="s_pd">0</div><div class="l">Patients today</div></div>
+  <div class="card stat"><div class="n" id="s_icu">0</div><div class="l">Total ICU beds</div></div>
+  <div class="card stat"><div class="n" id="s_bed">0</div><div class="l">Total beds</div></div>
+</div>
+<h2>Live map</h2>
+<div class="card"><div id="map" style="height:420px;border-radius:8px"></div><div class="muted" style="margin-top:6px">Click a marker for details. While adding a hospital, click the map to pick its location.</div></div>
+<div class="grid2">
+  <div class="card"><b>Patients - last 7 days (all hospitals)</b><div class="chartbox"><canvas id="cTrend"></canvas></div></div>
+  <div class="card"><b>Appointment status</b><div class="chartbox"><canvas id="cStatus"></canvas></div></div>
+  <div class="card"><b>Top 10 hospitals by patients</b><div class="chartbox"><canvas id="cTop"></canvas></div></div>
+  <div class="card"><b>Patients by department</b><div class="chartbox"><canvas id="cDept"></canvas></div></div>
+  <div class="card"><b>ICU beds - top 10 hospitals</b><div class="chartbox"><canvas id="cIcu"></canvas></div></div>
+</div>
+<h2>Add hospital</h2>
+<div class="card"><div class="form-grid">
+  <div><label>Hospital name</label><input id="n_name"></div><div><label>Area / address</label><input id="n_loc"></div>
+  <div><label>Latitude</label><input id="n_lat" placeholder="click map"></div><div><label>Longitude</label><input id="n_lng" placeholder="click map"></div>
+  <div><label>ICU beds</label><input id="n_icu" type="number" value="10"></div><div><label>General beds</label><input id="n_beds" type="number" value="50"></div>
+  <div><label>Admin username (optional)</label><input id="n_au"></div><div><label>Admin password (optional)</label><input id="n_ap"></div>
+  <div><button class="btn g" onclick="addHosp()">+ Add hospital</button></div></div>
+  <div class="muted" style="margin-top:6px">Each new hospital automatically gets 5 departments with 2 doctors each, plus nurse and receptionist logins.</div></div>
+<h2>All hospitals</h2>
+<div class="card"><input id="hq" placeholder="Search hospital" oninput="renderTable()" style="max-width:300px;margin-bottom:8px">
+<div class="scroll" style="max-height:560px"><table><thead><tr><th>#</th><th>Hospital</th><th>Admin login</th><th>Doctors</th><th>ICU</th><th>Beds</th><th>Today</th><th>Total</th><th></th></tr></thead><tbody id="hrows"></tbody></table></div></div>
+
+<div class="modal" id="credModal"><div class="box" style="max-width:480px"><h3>Hospital created</h3><div id="credTxt" style="margin:10px 0"></div><button class="btn" onclick="closeModal('credModal')">OK</button></div></div>
+<div class="modal" id="detModal"><div class="box"><div style="display:flex;justify-content:space-between"><h3 id="detName"></h3><button class="btn s" onclick="closeModal('detModal')">Close</button></div>
+  <div class="grid2"><div class="card"><div class="chartbox"><canvas id="dTrend"></canvas></div></div><div class="card"><div class="chartbox"><canvas id="dDept"></canvas></div></div></div>
+  <div class="scroll" style="margin-top:10px"><table id="detDocs"></table></div></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+let H=[], lmap, layer, pick;
+function initMap(){
+  lmap=L.map('map').setView([8.7300,77.7100],12);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{attribution:'&copy; OpenStreetMap contributors &copy; CARTO',maxZoom:19,subdomains:'abcd'}).addTo(lmap);
+  layer=L.layerGroup().addTo(lmap);
+  lmap.on('click',e=>{ n_lat.value=e.latlng.lat.toFixed(5); n_lng.value=e.latlng.lng.toFixed(5);
+    if(pick) lmap.removeLayer(pick); pick=L.marker(e.latlng).addTo(lmap).bindPopup('New hospital location').openPopup(); });
+}
+function drawMarkers(){
+  layer.clearLayers();
+  H.forEach(h=>L.circleMarker([h.lat,h.lng],{radius:8,color:'#0369a1',fillColor:h.patients_today>5?'#dc2626':'#16a34a',fillOpacity:.85}).addTo(layer)
+    .bindPopup(`<b>${esc(h.name)}</b><br>${esc(h.location)}<br>Doctors: ${h.doctors} | ICU: ${h.icu}<br>Patients today: ${h.patients_today}<br><a href="#" onclick="detail(${h.id});return false">View charts</a>`));
+}
+async function load(){
+  const d=await api('/api/super/dashboard/'); H=d.hospitals; const t=d.totals;
+  s_h.textContent=t.hospitals; s_d.textContent=t.doctors; s_pt.textContent=t.patients_total; s_pd.textContent=t.patients_today; s_icu.textContent=t.icu; s_bed.textContent=t.beds;
+  const c=d.charts;
+  chart('cTrend','line',c.trend.labels,[{label:'Patients',data:c.trend.values,borderColor:'#0284c7',backgroundColor:'rgba(2,132,199,.15)',fill:true,tension:.3}],{scales:{y:{beginAtZero:true,ticks:{precision:0}}}});
+  chart('cStatus','doughnut',c.status.labels,[{data:c.status.values,backgroundColor:PALETTE}]);
+  chart('cTop','bar',c.top_hospitals.labels,[{label:'Patients',data:c.top_hospitals.values,backgroundColor:'#0284c7'}],{indexAxis:'y',scales:{x:{beginAtZero:true,ticks:{precision:0}}}});
+  chart('cDept','bar',c.departments.labels,[{label:'Patients',data:c.departments.values,backgroundColor:PALETTE}],{scales:{y:{beginAtZero:true,ticks:{precision:0}}}});
+  chart('cIcu','bar',c.icu_by_hospital.labels,[{label:'ICU beds',data:c.icu_by_hospital.values,backgroundColor:'#7c3aed'}],{indexAxis:'y',scales:{x:{beginAtZero:true,ticks:{precision:0}}}});
+  drawMarkers(); renderTable();
+}
+function renderTable(){
+  const q=hq.value.toLowerCase();
+  hrows.innerHTML=H.filter(h=>!q||h.name.toLowerCase().includes(q)).map((h,i)=>`<tr><td>${i+1}</td><td><b>${esc(h.name)}</b><div class="muted">${esc(h.location)}</div></td><td class="muted">${esc(h.admin)}</td><td>${h.doctors}</td><td>${h.icu}</td><td>${h.beds}</td><td>${h.patients_today}</td><td>${h.patients_total}</td>
+    <td style="white-space:nowrap"><button class="btn" onclick="detail(${h.id})">Charts</button> <button class="btn o" onclick="resetPw(${h.id})">Reset admin pw</button> <button class="btn r" onclick="removeH(${h.id})">Remove</button></td></tr>`).join('');
+}
+async function detail(id){
+  const d=await api('/api/super/hospital/'+id+'/'); detName.textContent=d.name; openModal('detModal');
+  chart('dTrend','line',d.stats.trend.labels,[{label:'Patients',data:d.stats.trend.values,borderColor:'#0284c7',fill:false,tension:.3}],{scales:{y:{beginAtZero:true,ticks:{precision:0}}}});
+  chart('dDept','bar',d.stats.departments.labels,[{label:'Patients',data:d.stats.departments.values,backgroundColor:PALETTE}],{scales:{y:{beginAtZero:true,ticks:{precision:0}}}});
+  detDocs.innerHTML='<tr><th>Doctor</th><th>Department</th><th>Exp</th><th>Status</th></tr>'+d.doctors.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.department)}</td><td>${x.experience} yrs</td><td>${pill(x.status)}</td></tr>`).join('');
+}
+async function addHosp(){
+  const r=await api('/api/super/hospital/add/',{name:n_name.value,location:n_loc.value,lat:n_lat.value,lng:n_lng.value,icu:n_icu.value,beds:n_beds.value,admin_username:n_au.value,admin_password:n_ap.value});
+  credTxt.innerHTML=r.logins.map(l=>`${esc(l.role)}: <b>${esc(l.username)}</b> / <b>${esc(l.password)}</b>`).join('<br>');
+  openModal('credModal'); n_name.value=n_loc.value=n_lat.value=n_lng.value=n_au.value=n_ap.value=''; if(pick){lmap.removeLayer(pick);pick=null;} load();
+}
+async function removeH(id){ const name=(H.find(x=>x.id===id)||{}).name||''; if(!confirm('Remove "'+name+'" with all its doctors, staff logins and appointments?')) return; await api('/api/super/hospital/remove/',{hospital_id:id}); toast('Hospital removed'); load(); }
+async function resetPw(id){ const p=prompt('New password for this hospital admin (min 6 chars):'); if(!p) return; const r=await api('/api/super/admin/reset/',{hospital_id:id,password:p}); toast('Password updated for '+r.username); }
+initMap(); load(); setInterval(load,45000);
+</script>
+{% endblock %}

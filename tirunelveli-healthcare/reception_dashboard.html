@@ -1,0 +1,51 @@
+{% extends "staff_base.html" %}
+{% block title %}Reception Dashboard{% endblock %}
+{% block content %}
+<h2>Today's Patient Flow</h2>
+<div class="cards">
+  <div class="card stat"><div class="n" id="s_book">0</div><div class="l">Patients booked today</div></div>
+  <div class="card stat warn"><div class="n" id="s_wait">0</div><div class="l">Waiting now (checked-in)</div></div>
+  <div class="card stat"><div class="n" id="s_yet">0</div><div class="l">Yet to arrive</div></div>
+  <div class="card stat"><div class="n" id="s_cons">0</div><div class="l">In consultation</div></div>
+  <div class="card stat ok"><div class="n" id="s_done">0</div><div class="l">Completed</div></div>
+  <div class="card stat bad"><div class="n" id="s_can">0</div><div class="l">Cancelled</div></div>
+</div>
+<div class="grid2">
+  <div class="card"><b>Add walk-in patient</b>
+    <div class="form-grid" style="margin-top:8px">
+      <div><label>Name</label><input id="w_name"></div><div><label>Age</label><input id="w_age" type="number"></div>
+      <div><label>Phone</label><input id="w_phone"></div><div><label>Doctor</label><select id="w_doc"></select></div>
+      <div><button class="btn g" onclick="walkin()">Add to waiting</button></div></div></div>
+  <div class="card"><b>Doctors right now</b><div class="scroll" style="max-height:170px;margin-top:6px"><table id="docs"></table></div></div>
+</div>
+<h2>Patient List</h2>
+<div class="card">
+  <div class="tabs"><select id="stFilter" onchange="render()" style="width:auto"><option value="">All statuses</option><option>Booked</option><option>Waiting</option><option>In Consultation</option><option>Completed</option><option>Cancelled</option></select>
+  <input id="q" placeholder="Search name / token / phone" oninput="render()" style="max-width:260px"></div>
+  <div class="scroll"><table><thead><tr><th>Token</th><th>Patient</th><th>Phone</th><th>Doctor</th><th>Slot</th><th>Status</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let APPTS=[];
+async function load(){
+  const d=await api('/api/reception/dashboard/'); APPTS=d.appointments; const t=d.totals;
+  s_book.textContent=t.booked_today; s_wait.textContent=t.waiting; s_yet.textContent=t.yet_to_arrive; s_cons.textContent=t.in_consultation; s_done.textContent=t.completed; s_can.textContent=t.cancelled;
+  docs.innerHTML=d.doctors.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.department)}</td><td>${pill(x.status)}</td></tr>`).join('');
+  const cur=w_doc.value; w_doc.innerHTML=d.doctors.map(x=>`<option value="${x.id}">${esc(x.name)} (${esc(x.department)})</option>`).join(''); if(cur) w_doc.value=cur;
+  render();
+}
+function render(){
+  const f=stFilter.value, q=document.getElementById('q').value.toLowerCase();
+  rows.innerHTML=APPTS.filter(a=>(!f||a.status===f)&&(!q||(a.patient+a.token+a.phone).toLowerCase().includes(q))).map(a=>`<tr><td>${esc(a.token)}</td><td>${esc(a.patient)} (${a.age})</td><td>${esc(a.phone)}</td><td>${esc(a.doctor)}</td><td>${esc(a.slot)}</td><td>${pill(a.status)}</td><td>
+    ${a.status==='Booked'?`<button class="btn" onclick="st(${a.id},'Waiting')">Check-in</button>`:''}
+    ${a.status==='Booked'||a.status==='Waiting'?`<button class="btn r" onclick="st(${a.id},'Cancelled')">Cancel</button>`:''}</td></tr>`).join('')||'<tr><td colspan=7 class="muted">No patients</td></tr>';
+}
+async function st(id,s){ await api('/api/reception/status/',{id:id,status:s}); load(); }
+async function walkin(){
+  await api('/api/reception/walkin/',{patient_name:w_name.value,patient_age:w_age.value,patient_phone:w_phone.value,doctor_id:w_doc.value});
+  w_name.value='';w_age.value='';w_phone.value=''; toast('Walk-in added to waiting list'); load();
+}
+load(); setInterval(load,15000);
+</script>
+{% endblock %}

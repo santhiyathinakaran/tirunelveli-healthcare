@@ -1,0 +1,3393 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>Sugam Hospital | Smart Healthcare</title>
+
+<style>
+
+/* ================= BASIC ================= */
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+html{
+    scroll-behavior:smooth;
+}
+
+body{
+    font-family:Arial,sans-serif;
+    background:#f4f8fb;
+    color:#222;
+}
+
+
+/* ================= NAVBAR ================= */
+
+.navbar{
+    background:#0d6efd;
+    color:white;
+    padding:16px 5%;
+
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+
+    position:sticky;
+    top:0;
+
+    z-index:1000;
+}
+
+.logo h1{
+    font-size:25px;
+}
+
+.logo p{
+    font-size:11px;
+    margin-top:4px;
+}
+
+.nav-links{
+    display:flex;
+    align-items:center;
+    gap:18px;
+    list-style:none;
+}
+
+.nav-links a{
+    color:white;
+    text-decoration:none;
+    font-weight:bold;
+    font-size:14px;
+}
+
+.nav-links a:hover{
+    text-decoration:underline;
+}
+
+.staff-login-btn{
+    background:#198754;
+    padding:9px 15px;
+    border-radius:6px;
+}
+
+.staff-login-btn:hover{
+    background:#157347;
+    text-decoration:none !important;
+}
+
+
+/* ================= HERO ================= */
+
+.hero{
+    min-height:600px;
+
+    background:
+    linear-gradient(
+        rgba(0,70,140,0.65),
+        rgba(0,70,140,0.65)
+    ),
+    url("hospital-building.jpg");
+
+    background-size:cover;
+    background-position:center;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    text-align:center;
+
+    color:white;
+
+    padding:60px 20px;
+}
+
+.hero-content{
+    max-width:850px;
+}
+
+.hero h2{
+    font-size:50px;
+    margin-bottom:20px;
+}
+
+.hero h3{
+    font-size:25px;
+    margin-bottom:20px;
+    font-weight:normal;
+}
+
+.hero p{
+    font-size:18px;
+    line-height:1.7;
+    margin-bottom:30px;
+}
+
+.hero-btn{
+    display:inline-block;
+
+    padding:14px 25px;
+
+    background:#0d6efd;
+    color:white;
+
+    text-decoration:none;
+
+    border-radius:6px;
+
+    font-weight:bold;
+
+    margin:5px;
+}
+
+.hero-btn:hover{
+    background:#084298;
+}
+
+.hero-btn.second{
+    background:#198754;
+}
+
+.hero-btn.second:hover{
+    background:#157347;
+}
+
+
+/* ================= COMMON ================= */
+
+.section{
+    width:90%;
+    max-width:1200px;
+    margin:auto;
+    padding:70px 0;
+}
+
+.section-title{
+    text-align:center;
+    color:#0d6efd;
+    font-size:32px;
+    margin-bottom:45px;
+}
+
+.section-subtitle{
+    text-align:center;
+    max-width:750px;
+    margin:-25px auto 40px;
+    line-height:1.7;
+    color:#555;
+}
+
+
+/* ================= ABOUT ================= */
+
+.about{
+    background:white;
+}
+
+.about-content{
+    display:flex;
+    gap:40px;
+    align-items:center;
+}
+
+.about-text{
+    flex:1;
+    font-size:17px;
+    line-height:1.8;
+}
+
+.about-box{
+    flex:1;
+    background:#e8f3ff;
+    padding:35px;
+    border-radius:12px;
+    text-align:center;
+}
+
+.about-box h3{
+    color:#0d6efd;
+    margin-bottom:15px;
+}
+
+
+/* ================= STATISTICS ================= */
+
+.statistics{
+    background:#0d6efd;
+    color:white;
+    padding:50px 5%;
+}
+
+.stat-container{
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:25px;
+}
+
+.stat{
+    width:200px;
+    text-align:center;
+}
+
+.stat h2{
+    font-size:38px;
+    margin-bottom:8px;
+}
+
+
+/* ================= FACILITIES ================= */
+
+.facility-container{
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:20px;
+}
+
+.facility{
+    background:white;
+    width:250px;
+    padding:25px;
+    border-radius:10px;
+    text-align:center;
+
+    box-shadow:0 3px 12px rgba(0,0,0,0.08);
+
+    transition:0.3s;
+}
+
+.facility:hover{
+    transform:translateY(-5px);
+}
+
+.facility-icon{
+    font-size:42px;
+    margin-bottom:12px;
+}
+
+.facility h3{
+    color:#0d6efd;
+    margin-bottom:10px;
+}
+
+.facility p{
+    line-height:1.5;
+}
+
+
+/* ================= DEPARTMENTS ================= */
+
+.departments{
+    background:white;
+}
+
+.department-container{
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:20px;
+}
+
+.department{
+    width:250px;
+    background:#f4f8fb;
+    padding:25px;
+    border-radius:10px;
+    text-align:center;
+    border-left:5px solid #0d6efd;
+}
+
+.department h3{
+    color:#0d6efd;
+    margin-bottom:10px;
+}
+
+
+/* ================= DOCTORS ================= */
+
+.doctor-container{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:25px;
+}
+
+.doctor-card{
+    background:white;
+    width:290px;
+
+    border-radius:10px;
+    overflow:hidden;
+
+    box-shadow:0 4px 12px rgba(0,0,0,0.1);
+
+    text-align:center;
+
+    transition:0.3s;
+}
+
+.doctor-card:hover{
+    transform:translateY(-8px);
+}
+
+.doctor-card img{
+    width:100%;
+    height:250px;
+    object-fit:cover;
+}
+
+.default-doctor-image{
+    height:250px;
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+
+    background:#e8f3ff;
+
+    font-size:90px;
+}
+
+.doctor-info{
+    padding:20px;
+}
+
+.doctor-info h3{
+    color:#0d6efd;
+    margin-bottom:8px;
+}
+
+.doctor-info p{
+    margin:7px 0;
+}
+
+.specialization{
+    font-weight:bold;
+}
+
+.doctor-btn{
+    display:inline-block;
+
+    margin-top:12px;
+
+    padding:10px 18px;
+
+    background:#0d6efd;
+
+    color:white;
+
+    text-decoration:none;
+
+    border:none;
+
+    border-radius:6px;
+
+    cursor:pointer;
+}
+
+.doctor-btn:hover{
+    background:#084298;
+}
+
+
+/* ================= NEW DOCTOR ================= */
+
+.new-doctor-title{
+    text-align:center;
+    color:#198754;
+    margin-top:50px;
+    margin-bottom:25px;
+}
+
+
+/* ================= QUEUE ================= */
+
+.queue-section{
+    background:#e8f3ff;
+}
+
+.queue-container{
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:15px;
+}
+
+.queue-step{
+    background:white;
+    width:170px;
+    min-height:150px;
+    padding:20px;
+    border-radius:10px;
+    text-align:center;
+
+    box-shadow:0 3px 10px rgba(0,0,0,0.08);
+}
+
+.step-number{
+    width:45px;
+    height:45px;
+
+    background:#0d6efd;
+    color:white;
+
+    border-radius:50%;
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+
+    margin:0 auto 15px;
+
+    font-weight:bold;
+}
+
+.queue-step h3{
+    color:#0d6efd;
+    margin-bottom:8px;
+}
+
+
+/* ================= WHY ================= */
+
+.features{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:20px;
+}
+
+.feature{
+    background:white;
+    width:250px;
+    padding:25px;
+    border-radius:10px;
+    text-align:center;
+
+    box-shadow:0 3px 10px rgba(0,0,0,0.08);
+}
+
+.feature h3{
+    color:#0d6efd;
+    margin-bottom:10px;
+}
+
+.feature p{
+    line-height:1.5;
+}
+
+
+/* ================= EMERGENCY ================= */
+
+.emergency{
+    background:#dc3545;
+    color:white;
+    text-align:center;
+    padding:45px 20px;
+}
+
+.emergency h2{
+    font-size:30px;
+    margin-bottom:12px;
+}
+
+.emergency p{
+    margin:8px;
+}
+
+.emergency-number{
+    font-size:25px;
+    font-weight:bold;
+}
+
+
+/* ================= VISITING ================= */
+
+.visiting{
+    background:white;
+}
+
+.visiting-container{
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:30px;
+}
+
+.visiting-box{
+    width:350px;
+    background:#f4f8fb;
+    padding:30px;
+    border-radius:10px;
+    text-align:center;
+}
+
+.visiting-box h3{
+    color:#0d6efd;
+    margin-bottom:15px;
+}
+
+.visiting-box p{
+    line-height:1.8;
+}
+
+
+/* ================= CONTACT ================= */
+
+.contact{
+    background:#e8f3ff;
+    text-align:center;
+    padding:60px 20px;
+    line-height:2;
+}
+
+.contact h2{
+    color:#0d6efd;
+    margin-bottom:20px;
+}
+
+
+/* =====================================================
+   LOGIN / REGISTER OVERLAY
+===================================================== */
+
+.login-overlay{
+    display:none;
+
+    position:fixed;
+
+    top:0;
+    left:0;
+
+    width:100%;
+    height:100%;
+
+    background:rgba(0,0,0,0.6);
+
+    justify-content:center;
+    align-items:center;
+
+    z-index:2000;
+
+    overflow:auto;
+
+    padding:20px;
+}
+
+.login-box{
+    background:white;
+
+    width:90%;
+    max-width:500px;
+
+    padding:30px;
+
+    border-radius:12px;
+
+    box-shadow:0 5px 20px rgba(0,0,0,0.2);
+
+    max-height:90vh;
+
+    overflow-y:auto;
+}
+
+.login-box h2{
+    text-align:center;
+
+    color:#0d6efd;
+
+    margin-bottom:25px;
+}
+
+.close-btn{
+    float:right;
+
+    font-size:27px;
+
+    cursor:pointer;
+
+    color:#555;
+}
+
+.form-group{
+    margin-bottom:17px;
+}
+
+.form-group label{
+    display:block;
+
+    font-weight:bold;
+
+    margin-bottom:7px;
+}
+
+.form-group input,
+.form-group select{
+    width:100%;
+
+    padding:11px;
+
+    border:1px solid #ccc;
+
+    border-radius:6px;
+}
+
+.login-btn{
+    width:100%;
+
+    padding:12px;
+
+    border:none;
+
+    background:#0d6efd;
+
+    color:white;
+
+    border-radius:6px;
+
+    font-size:16px;
+
+    cursor:pointer;
+}
+
+.login-btn:hover{
+    background:#084298;
+}
+
+.register-link{
+    text-align:center;
+    margin-top:15px;
+}
+
+.register-link a{
+    color:#0d6efd;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.error{
+    color:red;
+    text-align:center;
+    margin-top:10px;
+}
+
+.success{
+    color:green;
+    text-align:center;
+    margin-top:10px;
+}
+
+
+/* =====================================================
+   DASHBOARD
+===================================================== */
+
+.dashboard-overlay{
+    display:none;
+
+    position:fixed;
+
+    top:0;
+    left:0;
+
+    width:100%;
+    height:100%;
+
+    background:#f4f8fb;
+
+    z-index:3000;
+
+    overflow-y:auto;
+}
+
+.dashboard-header{
+    background:#0d6efd;
+    color:white;
+
+    padding:20px 5%;
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+}
+
+.dashboard-header h1{
+    font-size:25px;
+}
+
+.dashboard-container{
+    width:90%;
+    max-width:1100px;
+    margin:30px auto;
+}
+
+.welcome-box{
+    background:white;
+
+    padding:30px;
+
+    border-radius:12px;
+
+    box-shadow:0 3px 12px rgba(0,0,0,0.08);
+
+    margin-bottom:25px;
+}
+
+.welcome-box h2{
+    color:#0d6efd;
+    margin-bottom:10px;
+}
+
+.welcome-box p{
+    line-height:1.7;
+}
+
+.staff-info{
+    display:flex;
+    flex-wrap:wrap;
+    gap:15px;
+
+    margin-top:20px;
+}
+
+.info-box{
+    flex:1;
+
+    min-width:180px;
+
+    background:#e8f3ff;
+
+    padding:18px;
+
+    border-radius:8px;
+}
+
+.info-box h4{
+    color:#0d6efd;
+    margin-bottom:7px;
+}
+
+.dashboard-grid{
+    display:grid;
+
+    grid-template-columns:repeat(2,1fr);
+
+    gap:20px;
+}
+
+.dashboard-card{
+    background:white;
+
+    padding:25px;
+
+    border-radius:12px;
+
+    box-shadow:0 3px 12px rgba(0,0,0,0.08);
+}
+
+.dashboard-card h3{
+    color:#0d6efd;
+    margin-bottom:15px;
+}
+
+.dashboard-card ul{
+    padding-left:20px;
+}
+
+.dashboard-card li{
+    margin-bottom:10px;
+    line-height:1.5;
+}
+
+.notification{
+    background:#fff3cd;
+
+    padding:12px;
+
+    margin-bottom:10px;
+
+    border-left:4px solid #ffc107;
+
+    border-radius:5px;
+}
+
+.logout-btn{
+    width:100%;
+
+    padding:12px;
+
+    margin-top:25px;
+
+    background:#dc3545;
+
+    color:white;
+
+    border:none;
+
+    border-radius:6px;
+
+    cursor:pointer;
+
+    font-size:16px;
+}
+
+.logout-btn:hover{
+    background:#bb2d3b;
+}
+
+
+/* ================= FOOTER ================= */
+
+footer{
+    background:#212529;
+
+    color:white;
+
+    text-align:center;
+
+    padding:20px;
+
+    line-height:1.7;
+}
+
+
+/* ================= RESPONSIVE ================= */
+
+@media(max-width:900px){
+
+    .navbar{
+        flex-direction:column;
+        gap:15px;
+    }
+
+    .nav-links{
+        flex-wrap:wrap;
+        justify-content:center;
+    }
+
+    .about-content{
+        flex-direction:column;
+    }
+
+    .hero h2{
+        font-size:38px;
+    }
+
+}
+
+@media(max-width:700px){
+
+    .dashboard-grid{
+        grid-template-columns:1fr;
+    }
+
+    .staff-info{
+        flex-direction:column;
+    }
+
+}
+
+@media(max-width:600px){
+
+    .hero{
+        min-height:500px;
+    }
+
+    .hero h2{
+        font-size:30px;
+    }
+
+    .hero h3{
+        font-size:20px;
+    }
+
+    .nav-links{
+        gap:10px;
+    }
+
+    .nav-links a{
+        font-size:12px;
+    }
+
+    .login-box{
+        width:95%;
+        padding:20px;
+    }
+
+    .section{
+        width:94%;
+        padding:50px 0;
+    }
+
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<!-- NAVBAR -->
+
+<nav class="navbar">
+
+<div class="logo">
+
+<h1>🏥 Sugam Hospital</h1>
+
+<p>
+Digital Queue & Smart Appointment Management System
+</p>
+
+</div>
+
+
+<ul class="nav-links">
+
+<li>
+<a href="#home">Home</a>
+</li>
+
+<li>
+<a href="#about">About</a>
+</li>
+
+<li>
+<a href="#facilities">Facilities</a>
+</li>
+
+<li>
+<a href="#doctors">Doctors</a>
+</li>
+
+<li>
+<a href="#services">Departments</a>
+</li>
+
+<li>
+<a href="#contact">Contact</a>
+</li>
+
+<li>
+
+<a href="#"
+   class="staff-login-btn"
+   id="staffLoginButton">
+
+Staff Login
+
+</a>
+
+</li>
+
+</ul>
+
+</nav>
+
+
+<!-- HERO -->
+
+<section class="hero" id="home">
+
+<div class="hero-content">
+
+<h2>
+Welcome to Sugam Hospital
+</h2>
+
+<h3>
+Quality Healthcare, Better Care, Better Life
+</h3>
+
+<p>
+
+A modern healthcare system designed to make
+appointments and queue management simple,
+convenient and patient-friendly.
+
+</p>
+
+
+<a href="#doctors"
+   class="hero-btn">
+
+👨‍⚕️ View Doctors
+
+</a>
+
+
+<a href="#queue"
+   class="hero-btn second">
+
+🎟️ How It Works
+
+</a>
+
+</div>
+
+</section>
+
+
+<!-- ABOUT -->
+
+<section class="about" id="about">
+
+<div class="section">
+
+<h2 class="section-title">
+About Sugam Hospital
+</h2>
+
+<div class="about-content">
+
+<div class="about-text">
+
+<p>
+
+Sugam Hospital is a patient-focused healthcare
+center committed to providing quality medical care
+in a comfortable environment.
+
+</p>
+
+<br>
+
+<p>
+
+Our hospital combines experienced healthcare
+professionals with modern technology to improve
+the patient experience.
+
+</p>
+
+<br>
+
+<p>
+
+The Digital Queue & Smart Appointment Management
+System helps patients select doctors, book
+appointments and track their queue digitally.
+
+</p>
+
+</div>
+
+
+<div class="about-box">
+
+<h3>
+Our Mission
+</h3>
+
+<p>
+
+To provide accessible, efficient and
+patient-friendly healthcare using
+modern technology.
+
+</p>
+
+<br>
+
+<h3>
+Our Vision
+</h3>
+
+<p>
+
+To create a smarter and simpler healthcare
+experience for every patient.
+
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+
+<!-- STATISTICS -->
+
+<section class="statistics">
+
+<div class="stat-container">
+
+<div class="stat">
+
+<h2>10+</h2>
+
+<p>
+Experienced Doctors
+</p>
+
+</div>
+
+
+<div class="stat">
+
+<h2>15+</h2>
+
+<p>
+Medical Departments
+</p>
+
+</div>
+
+
+<div class="stat">
+
+<h2>24/7</h2>
+
+<p>
+Emergency Service
+</p>
+
+</div>
+
+
+<div class="stat">
+
+<h2>5000+</h2>
+
+<p>
+Patients Served
+</p>
+
+</div>
+
+</div>
+
+</section>
+
+
+<!-- FACILITIES -->
+
+<section class="section" id="facilities">
+
+<h2 class="section-title">
+Hospital Facilities
+</h2>
+
+<p class="section-subtitle">
+
+Our hospital provides essential facilities
+designed to make healthcare convenient and
+comfortable for patients.
+
+</p>
+
+
+<div class="facility-container">
+
+<div class="facility">
+
+<div class="facility-icon">
+🚑
+</div>
+
+<h3>
+Emergency Department
+</h3>
+
+<p>
+Emergency medical care available
+throughout the day.
+</p>
+
+</div>
+
+
+<div class="facility">
+
+<div class="facility-icon">
+💊
+</div>
+
+<h3>
+Pharmacy
+</h3>
+
+<p>
+Medicines and pharmacy services
+for patients.
+</p>
+
+</div>
+
+
+<div class="facility">
+
+<div class="facility-icon">
+🧪
+</div>
+
+<h3>
+Laboratory
+</h3>
+
+<p>
+Diagnostic laboratory services
+for medical tests.
+</p>
+
+</div>
+
+
+<div class="facility">
+
+<div class="facility-icon">
+🏥
+</div>
+
+<h3>
+ICU
+</h3>
+
+<p>
+Critical care facilities for
+patients who need monitoring.
+</p>
+
+</div>
+
+
+<div class="facility">
+
+<div class="facility-icon">
+🩻
+</div>
+
+<h3>
+Diagnostic Services
+</h3>
+
+<p>
+Medical imaging and diagnostic
+support.
+</p>
+
+</div>
+
+
+<div class="facility">
+
+<div class="facility-icon">
+♿
+</div>
+
+<h3>
+Patient Assistance
+</h3>
+
+<p>
+Wheelchair assistance and
+patient support.
+</p>
+
+</div>
+
+</div>
+
+</section>
+
+
+<!-- DEPARTMENTS -->
+
+<section class="departments" id="services">
+
+<div class="section">
+
+<h2 class="section-title">
+Our Departments
+</h2>
+
+
+<div class="department-container">
+
+<div class="department">
+
+<h3>
+🩺 General Medicine
+</h3>
+
+<p>
+General health consultation
+and treatment.
+</p>
+
+</div>
+
+
+<div class="department">
+
+<h3>
+❤️ Cardiology
+</h3>
+
+<p>
+Heart-related medical care.
+</p>
+
+</div>
+
+
+<div class="department">
+
+<h3>
+🦴 Orthopedics
+</h3>
+
+<p>
+Bone and joint healthcare.
+</p>
+
+</div>
+
+
+<div class="department">
+
+<h3>
+🧴 Dermatology
+</h3>
+
+<p>
+Skin-related healthcare.
+</p>
+
+</div>
+
+
+<div class="department">
+
+<h3>
+👶 Pediatrics
+</h3>
+
+<p>
+Healthcare services for children.
+</p>
+
+</div>
+
+
+<div class="department">
+
+<h3>
+👂 ENT
+</h3>
+
+<p>
+Ear, nose and throat care.
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+
+<!-- DOCTORS -->
+
+<section class="section" id="doctors">
+
+<h2 class="section-title">
+Our Doctors
+</h2>
+
+<p class="section-subtitle">
+
+View our doctors and their specializations.
+Choose your preferred doctor to book an appointment.
+
+</p>
+
+
+<div class="doctor-container"
+     id="doctorContainer">
+
+
+<div class="doctor-card">
+
+<img
+src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=500&q=80"
+alt="Doctor">
+
+<div class="doctor-info">
+
+<h3>
+Dr. Priya
+</h3>
+
+<p class="specialization">
+General Medicine
+</p>
+
+<p>
+MBBS, MD
+</p>
+
+<p>
+10+ Years Experience
+</p>
+
+<p>
+Monday - Friday
+</p>
+
+<a
+href="appointment.html?doctor=Dr.%20Priya&department=General%20Medicine"
+class="doctor-btn">
+
+📅 Book Appointment
+
+</a>
+
+</div>
+
+</div>
+
+
+<div class="doctor-card">
+
+<img
+src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=500&q=80"
+alt="Doctor">
+
+<div class="doctor-info">
+
+<h3>
+Dr. Kumar
+</h3>
+
+<p class="specialization">
+Cardiology
+</p>
+
+<p>
+MBBS, DM
+</p>
+
+<p>
+12+ Years Experience
+</p>
+
+<p>
+Monday - Saturday
+</p>
+
+<a
+href="appointment.html?doctor=Dr.%20Kumar&department=Cardiology"
+class="doctor-btn">
+
+📅 Book Appointment
+
+</a>
+
+</div>
+
+</div>
+
+
+<div class="doctor-card">
+
+<img
+src="https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&w=500&q=80"
+alt="Doctor">
+
+<div class="doctor-info">
+
+<h3>
+Dr. Anitha
+</h3>
+
+<p class="specialization">
+Dermatology
+</p>
+
+<p>
+MBBS, MD
+</p>
+
+<p>
+8+ Years Experience
+</p>
+
+<p>
+Tuesday - Saturday
+</p>
+
+<a
+href="appointment.html?doctor=Dr.%20Anitha&department=Dermatology"
+class="doctor-btn">
+
+📅 Book Appointment
+
+</a>
+
+</div>
+
+</div>
+
+</div>
+
+
+<h2
+class="new-doctor-title"
+id="newDoctorTitle"
+style="display:none;">
+
+Recently Registered Doctors
+
+</h2>
+
+
+<div
+class="doctor-container"
+id="registeredDoctorContainer">
+
+</div>
+
+</section>
+
+
+<!-- SMART QUEUE -->
+
+<section class="queue-section" id="queue">
+
+<div class="section">
+
+<h2 class="section-title">
+How Our Smart Appointment System Works
+</h2>
+
+<p class="section-subtitle">
+
+Our system helps patients reduce unnecessary
+waiting and easily track their appointment.
+
+</p>
+
+
+<div class="queue-container">
+
+<div class="queue-step">
+
+<div class="step-number">
+01
+</div>
+
+<h3>
+View Doctors
+</h3>
+
+<p>
+Check doctor details and specialization.
+</p>
+
+</div>
+
+
+<div class="queue-step">
+
+<div class="step-number">
+02
+</div>
+
+<h3>
+Select Doctor
+</h3>
+
+<p>
+Choose your preferred doctor.
+</p>
+
+</div>
+
+
+<div class="queue-step">
+
+<div class="step-number">
+03
+</div>
+
+<h3>
+Book
+</h3>
+
+<p>
+Enter your appointment details.
+</p>
+
+</div>
+
+
+<div class="queue-step">
+
+<div class="step-number">
+04
+</div>
+
+<h3>
+Get Token
+</h3>
+
+<p>
+Receive your digital token.
+</p>
+
+</div>
+
+
+<div class="queue-step">
+
+<div class="step-number">
+05
+</div>
+
+<h3>
+Track Queue
+</h3>
+
+<p>
+Check your queue status.
+</p>
+
+</div>
+
+
+<div class="queue-step">
+
+<div class="step-number">
+06
+</div>
+
+<h3>
+Meet Doctor
+</h3>
+
+<p>
+Visit the doctor when your turn arrives.
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+
+<!-- WHY CHOOSE US -->
+
+<section class="section">
+
+<h2 class="section-title">
+Why Choose Sugam Hospital?
+</h2>
+
+
+<div class="features">
+
+<div class="feature">
+
+<h3>
+👨‍⚕️ Experienced Doctors
+</h3>
+
+<p>
+Qualified medical professionals
+across different departments.
+</p>
+
+</div>
+
+
+<div class="feature">
+
+<h3>
+📅 Easy Appointments
+</h3>
+
+<p>
+Patients can select a doctor
+and book easily.
+</p>
+
+</div>
+
+
+<div class="feature">
+
+<h3>
+🎟️ Digital Queue
+</h3>
+
+<p>
+Track your token and queue status
+digitally.
+</p>
+
+</div>
+
+
+<div class="feature">
+
+<h3>
+🤝 Patient Friendly
+</h3>
+
+<p>
+Simple system designed for
+all types of users.
+</p>
+
+</div>
+
+</div>
+
+</section>
+
+
+<!-- EMERGENCY -->
+
+<section class="emergency">
+
+<h2>
+🚑 24/7 Emergency Service
+</h2>
+
+<p>
+Emergency medical assistance is available
+throughout the day.
+</p>
+
+<p>
+Emergency Contact
+</p>
+
+<p class="emergency-number">
+📞 +91 98765 43210
+</p>
+
+</section>
+
+
+<!-- VISITING -->
+
+<section class="visiting">
+
+<div class="section">
+
+<h2 class="section-title">
+Visiting Hours
+</h2>
+
+
+<div class="visiting-container">
+
+<div class="visiting-box">
+
+<h3>
+🕐 General Visiting Hours
+</h3>
+
+<p>
+Monday - Saturday
+</p>
+
+<p>
+8:00 AM - 8:00 PM
+</p>
+
+<br>
+
+<p>
+Sunday
+</p>
+
+<p>
+9:00 AM - 1:00 PM
+</p>
+
+</div>
+
+
+<div class="visiting-box">
+
+<h3>
+🚑 Emergency
+</h3>
+
+<p>
+Emergency services are
+available 24 hours a day,
+7 days a week.
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+
+<!-- CONTACT -->
+
+<section class="contact" id="contact">
+
+<h2>
+Contact Sugam Hospital
+</h2>
+
+<p>
+📍 Tirunelveli, Tamil Nadu
+</p>
+
+<p>
+📞 +91 98765 43210
+</p>
+
+<p>
+✉️ sugamhospital@example.com
+</p>
+
+<p>
+🕐 Open 24/7 for Emergency Services
+</p>
+
+</section>
+
+
+<!-- LOGIN / REGISTER -->
+
+<div
+class="login-overlay"
+id="loginOverlay">
+
+
+<div class="login-box"
+     id="loginBox">
+
+
+<span
+class="close-btn"
+id="closeLogin">
+
+&times;
+
+</span>
+
+
+<h2>
+🔐 Staff Login
+</h2>
+
+
+<form id="staffLoginForm">
+
+
+<div class="form-group">
+
+<label>
+Staff Role
+</label>
+
+<select
+id="loginRole"
+required>
+
+<option value="">
+Select Staff Role
+</option>
+
+<option value="Doctor">
+Doctor
+</option>
+
+<option value="Nurse">
+Nurse
+</option>
+
+<option value="Receptionist">
+Receptionist
+</option>
+
+</select>
+
+</div>
+
+
+<div class="form-group">
+
+<label>
+Username
+</label>
+
+<input
+type="text"
+id="loginUsername"
+placeholder="Enter username"
+required>
+
+</div>
+
+
+<div class="form-group">
+
+<label>
+Password
+</label>
+
+<input
+type="password"
+id="loginPassword"
+placeholder="Enter password"
+required>
+
+</div>
+
+
+<button
+type="submit"
+class="login-btn">
+
+Login
+
+</button>
+
+
+<p
+class="error"
+id="loginError">
+
+</p>
+
+</form>
+
+
+<div class="register-link">
+
+New Staff?
+
+<a onclick="showRegister()">
+Register Here
+</a>
+
+</div>
+
+
+</div>
+
+
+<!-- REGISTER BOX -->
+
+<div
+class="login-box"
+id="registerBox"
+style="display:none;">
+
+
+<span
+class="close-btn"
+onclick="closeLoginPopup()">
+
+&times;
+
+</span>
+
+
+<h2>
+📝 New Staff Registration
+</h2>
+
+
+<form id="registerForm">
+
+
+<div class="form-group">
+
+<label>
+Full Name
+</label>
+
+<input
+type="text"
+id="regName"
+placeholder="Enter full name"
+required>
+
+</div>
+
+
+<div class="form-group">
+
+<label>
+Father's Name
+</label>
+
+<input
+type="text"
+id="regFather"
+placeholder="Enter father's name"
+required>
+
+</div>
+
+
+<div class="form-group">
+
+<label>
+Age
+</label>
+
+<input
+type="number"
+id="regAge"
+min="18"
+max="70"
+placeholder="Enter age"
+required>
+
+</div>
+
+
+<div class="form-group">
+
+<label>
+Place
+</label>
+
+<input
+type="text"
+id="regPlace"
+placeholder="Enter place"
+required>
+
+</div>
+
+
+<div class="form-group">
+
+<label>
+Username
+</label>
+
+<input
+type="text"
+id="regUsername"
+placeholder="Create username"
+required>
+
+</div>
+
+
+<div class="form-group">
+
+<label>
+Email
+</label>
+
+<input
+type="email"
+id="regEmail"
+placeholder="Enter email"
+required>
+
+</div>
+
+
+<div class="form-group">
+
+<label>
+Phone Number
+</label>
+
+<input
+type="tel"
+id="regPhone"
+placeholder="Enter phone number"
+required>
+
+</div>
+
+
+<div class="form-group">
+
+<label>
+Staff Role
+</label>
+
+<select
+id="regRole"
+required>
+
+<option value="">
+Select Staff Role
+</option>
+
+<option value="Doctor">
+Doctor
+</option>
+
+<option value="Nurse">
+Nurse
+</option>
+
+<option value="Receptionist">
+Receptionist
+</option>
+
+<option value="Other Staff">
+Other Staff
+</option>
+
+</select>
+
+</div>
+
+
+<div
+class="form-group"
+id="doctorDetails"
+style="display:none;">
+
+
+<label>
+Doctor Qualification
+</label>
+
+<input
+type="text"
+id="regQualification"
+placeholder="Example: MBBS, MD">
+
+
+<br><br>
+
+
+<label>
+Experience
+</label>
+
+<input
+type="number"
+id="regExperience"
+min="0"
+placeholder="Years of experience">
+
+</div>
+
+
+<div class="form-group">
+
+<label>
+Department
+</label>
+
+<select
+id="regDepartment"
+required>
+
+<option value="">
+Select Department
+</option>
+
+<option>
+General Medicine
+</option>
+
+<option>
+Cardiology
+</option>
+
+<option>
+Dermatology
+</option>
+
+<option>
+Orthopedics
+</option>
+
+<option>
+ENT
+</option>
+
+<option>
+Pediatrics
+</option>
+
+<option>
+Administration
+</option>
+
+</select>
+
+</div>
+
+
+<div class="form-group">
+
+<label>
+Password
+</label>
+
+<input
+type="password"
+id="regPassword"
+placeholder="Create password"
+required>
+
+</div>
+
+
+<div class="form-group">
+
+<label>
+Confirm Password
+</label>
+
+<input
+type="password"
+id="regConfirmPassword"
+placeholder="Confirm password"
+required>
+
+</div>
+
+
+<button
+type="submit"
+class="login-btn">
+
+Register & Continue
+
+</button>
+
+
+<p
+class="error"
+id="registerError">
+
+</p>
+
+
+<p
+class="success"
+id="registerSuccess">
+
+</p>
+
+
+</form>
+
+
+<div class="register-link">
+
+Already Registered?
+
+<a onclick="showLogin()">
+Login Here
+</a>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- DASHBOARD -->
+
+<div
+class="dashboard-overlay"
+id="dashboard">
+
+
+<div class="dashboard-header">
+
+<div>
+
+<h1>
+🏥 Sugam Hospital
+</h1>
+
+<p>
+Staff Dashboard
+</p>
+
+</div>
+
+</div>
+
+
+<div class="dashboard-container">
+
+
+<div class="welcome-box">
+
+<h2 id="welcomeMessage">
+Welcome!
+</h2>
+
+<p>
+
+Welcome to Sugam Hospital. We are happy to
+have you as a member of our healthcare team.
+
+</p>
+
+
+<div class="staff-info">
+
+
+<div class="info-box">
+
+<h4>
+👤 Name
+</h4>
+
+<p id="staffName"></p>
+
+</div>
+
+
+<div class="info-box">
+
+<h4>
+💼 Role
+</h4>
+
+<p id="staffRole"></p>
+
+</div>
+
+
+<div class="info-box">
+
+<h4>
+🏥 Department
+</h4>
+
+<p id="staffDepartment"></p>
+
+</div>
+
+
+<div class="info-box">
+
+<h4>
+📅 Today
+</h4>
+
+<p id="todayDate"></p>
+
+</div>
+
+</div>
+
+</div>
+
+
+<div class="dashboard-grid">
+
+
+<div class="dashboard-card">
+
+<h3>
+📋 Today's Work
+</h3>
+
+<ul id="workList">
+</ul>
+
+</div>
+
+
+<div class="dashboard-card">
+
+<h3>
+📅 Today's Appointments
+</h3>
+
+<div class="notification">
+
+10:00 AM - Patient Appointment
+
+</div>
+
+<div class="notification">
+
+11:00 AM - Patient Appointment
+
+</div>
+
+<div class="notification">
+
+12:30 PM - Patient Appointment
+
+</div>
+
+</div>
+
+
+<div class="dashboard-card">
+
+<h3>
+🎟️ Patient Queue
+</h3>
+
+<p>
+Current Token:
+</p>
+
+<h1 style="text-align:center;color:#0d6efd;">
+
+12
+
+</h1>
+
+<p style="text-align:center;">
+
+Patients Waiting: 5
+
+</p>
+
+</div>
+
+
+<div class="dashboard-card">
+
+<h3>
+🔔 Notifications
+</h3>
+
+<div class="notification">
+New appointment has been scheduled.
+</div>
+
+<div class="notification">
+Please check today's patient queue.
+</div>
+
+<div class="notification">
+Hospital staff meeting at 4:00 PM.
+</div>
+
+</div>
+
+</div>
+
+
+<button
+class="logout-btn"
+onclick="logout()">
+
+🚪 Logout
+
+</button>
+
+</div>
+
+</div>
+
+
+<!-- FOOTER -->
+
+<footer>
+
+<p>
+© 2026 Sugam Hospital
+</p>
+
+<p>
+Digital Queue & Smart Appointment Management System
+</p>
+
+</footer>
+
+
+<script>
+
+/* =====================================================
+   DEFAULT STAFF ACCOUNTS
+   ADDED WITHOUT CHANGING YOUR LOGIN CODE
+===================================================== */
+
+let defaultStaff = [
+
+    {
+        name: "Dr. Priya",
+        username: "doctor",
+        password: "doctor123",
+        role: "Doctor",
+        department: "General Medicine"
+    },
+
+    {
+        name: "Default Nurse",
+        username: "nurse",
+        password: "nurse123",
+        role: "Nurse",
+        department: "General Medicine"
+    },
+
+    {
+        name: "Default Receptionist",
+        username: "receptionist",
+        password: "reception123",
+        role: "Receptionist",
+        department: "Administration"
+    }
+
+];
+
+
+let existingStaff =
+JSON.parse(localStorage.getItem("staffList")) || [];
+
+
+defaultStaff.forEach(function(staff){
+
+    let alreadyExists =
+    existingStaff.find(function(person){
+
+        return person.username === staff.username;
+
+    });
+
+
+    if(!alreadyExists){
+
+        existingStaff.push(staff);
+
+    }
+
+});
+
+
+localStorage.setItem(
+    "staffList",
+    JSON.stringify(existingStaff)
+);
+
+
+/* =====================================================
+   VARIABLES
+===================================================== */
+
+let staffLoginButton =
+document.getElementById("staffLoginButton");
+
+let loginOverlay =
+document.getElementById("loginOverlay");
+
+let closeLogin =
+document.getElementById("closeLogin");
+
+
+/* =====================================================
+   OPEN LOGIN
+===================================================== */
+
+staffLoginButton.addEventListener(
+"click",
+function(event){
+
+    event.preventDefault();
+
+    loginOverlay.style.display="flex";
+
+    document.getElementById("loginBox").style.display="block";
+
+    document.getElementById("registerBox").style.display="none";
+
+});
+
+
+/* =====================================================
+   CLOSE POPUP
+===================================================== */
+
+closeLogin.addEventListener(
+"click",
+function(){
+
+    closeLoginPopup();
+
+});
+
+
+function closeLoginPopup(){
+
+    loginOverlay.style.display="none";
+
+}
+
+
+/* =====================================================
+   SHOW REGISTER
+===================================================== */
+
+function showRegister(){
+
+    document.getElementById("loginBox").style.display="none";
+
+    document.getElementById("registerBox").style.display="block";
+
+}
+
+
+/* =====================================================
+   SHOW LOGIN
+===================================================== */
+
+function showLogin(){
+
+    document.getElementById("registerBox").style.display="none";
+
+    document.getElementById("loginBox").style.display="block";
+
+}
+
+
+/* =====================================================
+   SHOW DOCTOR DETAILS
+===================================================== */
+
+document.getElementById("regRole")
+.addEventListener(
+"change",
+function(){
+
+    let role=this.value;
+
+    let doctorDetails =
+    document.getElementById("doctorDetails");
+
+
+    if(role==="Doctor"){
+
+        doctorDetails.style.display="block";
+
+        document.getElementById("regQualification").required=true;
+
+        document.getElementById("regExperience").required=true;
+
+    }
+
+    else{
+
+        doctorDetails.style.display="none";
+
+        document.getElementById("regQualification").required=false;
+
+        document.getElementById("regExperience").required=false;
+
+    }
+
+});
+
+
+/* =====================================================
+   REGISTER STAFF
+===================================================== */
+
+document.getElementById("registerForm")
+.addEventListener(
+"submit",
+function(event){
+
+    event.preventDefault();
+
+
+    let name =
+    document.getElementById("regName").value.trim();
+
+    let father =
+    document.getElementById("regFather").value.trim();
+
+    let age =
+    document.getElementById("regAge").value;
+
+    let place =
+    document.getElementById("regPlace").value.trim();
+
+    let username =
+    document.getElementById("regUsername").value.trim();
+
+    let email =
+    document.getElementById("regEmail").value.trim();
+
+    let phone =
+    document.getElementById("regPhone").value.trim();
+
+    let role =
+    document.getElementById("regRole").value;
+
+    let department =
+    document.getElementById("regDepartment").value;
+
+    let password =
+    document.getElementById("regPassword").value;
+
+    let confirmPassword =
+    document.getElementById("regConfirmPassword").value;
+
+    let qualification =
+    document.getElementById("regQualification").value.trim();
+
+    let experience =
+    document.getElementById("regExperience").value;
+
+    let error =
+    document.getElementById("registerError");
+
+    let success =
+    document.getElementById("registerSuccess");
+
+
+    error.innerText="";
+
+    success.innerText="";
+
+
+    /* PASSWORD CHECK */
+
+    if(password !== confirmPassword){
+
+        error.innerText=
+        "Passwords do not match.";
+
+        return;
+
+    }
+
+
+    if(password.length < 6){
+
+        error.innerText=
+        "Password must contain at least 6 characters.";
+
+        return;
+
+    }
+
+
+    /* GET STAFF LIST */
+
+    let staffList =
+    JSON.parse(
+        localStorage.getItem("staffList")
+    ) || [];
+
+
+    /* CHECK USERNAME */
+
+    let exists =
+    staffList.find(
+        function(staff){
+
+            return staff.username===username;
+
+        }
+    );
+
+
+    if(exists){
+
+        error.innerText=
+        "Username already exists.";
+
+        return;
+
+    }
+
+
+    /* CREATE STAFF */
+
+    let newStaff={
+
+        name:name,
+
+        father:father,
+
+        age:age,
+
+        place:place,
+
+        username:username,
+
+        email:email,
+
+        phone:phone,
+
+        role:role,
+
+        department:department,
+
+        qualification:qualification,
+
+        experience:experience,
+
+        password:password
+
+    };
+
+
+    /* SAVE STAFF */
+
+    staffList.push(newStaff);
+
+    localStorage.setItem(
+        "staffList",
+        JSON.stringify(staffList)
+    );
+
+
+    /* SAVE CURRENT STAFF */
+
+    localStorage.setItem(
+        "currentStaff",
+        JSON.stringify(newStaff)
+    );
+
+
+    /* SAVE DOCTOR */
+
+    if(role==="Doctor"){
+
+        let doctors =
+        JSON.parse(
+            localStorage.getItem("registeredDoctors")
+        ) || [];
+
+
+        doctors.push({
+
+            name:name,
+
+            department:department,
+
+            qualification:qualification,
+
+            experience:experience
+
+        });
+
+
+        localStorage.setItem(
+            "registeredDoctors",
+            JSON.stringify(doctors)
+        );
+
+    }
+
+
+    success.innerText=
+    "Registration successful! Welcome to Sugam Hospital.";
+
+
+    setTimeout(
+        function(){
+
+            loginOverlay.style.display="none";
+
+
+            if(newStaff.role==="Doctor"){
+
+                window.location.href="doctor.html";
+
+            }
+
+            else if(newStaff.role==="Nurse"){
+
+                window.location.href="nurse.html";
+
+            }
+
+            else if(newStaff.role==="Receptionist"){
+
+                window.location.href="receptionist.html";
+
+            }
+
+            else{
+
+                openDashboard(newStaff);
+
+            }
+
+
+            displayRegisteredDoctors();
+
+        },
+        800
+    );
+
+});
+
+
+/* =====================================================
+   LOGIN
+   ROLE + USERNAME + PASSWORD CHECK
+===================================================== */
+
+document.getElementById("staffLoginForm")
+.addEventListener(
+"submit",
+function(event){
+
+    event.preventDefault();
+
+
+    /* GET ROLE */
+
+    let role =
+    document.getElementById("loginRole").value;
+
+
+    /* GET USERNAME */
+
+    let username =
+    document.getElementById("loginUsername").value.trim();
+
+
+    /* GET PASSWORD */
+
+    let password =
+    document.getElementById("loginPassword").value;
+
+
+    let error =
+    document.getElementById("loginError");
+
+
+    error.innerText="";
+
+
+    /* GET STAFF LIST */
+
+    let staffList =
+    JSON.parse(
+        localStorage.getItem("staffList")
+    ) || [];
+
+
+    /* CHECK ROLE + USERNAME + PASSWORD */
+
+    let staff =
+    staffList.find(
+        function(person){
+
+            return(
+                person.role === role &&
+                person.username === username &&
+                person.password === password
+            );
+
+        }
+    );
+
+
+    /* INVALID LOGIN */
+
+    if(!staff){
+
+        error.innerText=
+        "Invalid role, username or password.";
+
+        return;
+
+    }
+
+
+    /* SAVE CURRENT STAFF */
+
+    localStorage.setItem(
+        "currentStaff",
+        JSON.stringify(staff)
+    );
+
+
+    /* CLOSE LOGIN */
+
+    loginOverlay.style.display="none";
+
+
+    /* OPEN CORRECT DASHBOARD */
+
+    if(staff.role==="Doctor"){
+
+        window.location.href="doctor.html";
+
+    }
+
+    else if(staff.role==="Nurse"){
+
+        window.location.href="nurse.html";
+
+    }
+
+    else if(staff.role==="Receptionist"){
+
+        window.location.href="receptionist.html";
+
+    }
+
+    else{
+
+        openDashboard(staff);
+
+    }
+
+});
+
+
+/* =====================================================
+   OPEN DASHBOARD
+===================================================== */
+
+function openDashboard(staff){
+
+    document.getElementById(
+        "dashboard"
+    ).style.display="block";
+
+
+    document.getElementById(
+        "welcomeMessage"
+    ).innerText=
+    "👋 Welcome, "+staff.name+"!";
+
+
+    document.getElementById(
+        "staffName"
+    ).innerText=
+    staff.name;
+
+
+    document.getElementById(
+        "staffRole"
+    ).innerText=
+    staff.role;
+
+
+    document.getElementById(
+        "staffDepartment"
+    ).innerText=
+    staff.department;
+
+
+    let today=new Date();
+
+
+    document.getElementById(
+        "todayDate"
+    ).innerText=
+    today.toLocaleDateString(
+        "en-IN",
+        {
+            day:"2-digit",
+            month:"long",
+            year:"numeric"
+        }
+    );
+
+
+    let workList =
+    document.getElementById("workList");
+
+
+    workList.innerHTML="";
+
+
+    let works=[];
+
+
+    /* DOCTOR */
+
+    if(staff.role==="Doctor"){
+
+        works=[
+
+            "Review today's appointments",
+
+            "Consult patients",
+
+            "Review patient reports",
+
+            "Update patient records",
+
+            "Update treatment status",
+
+            "Check patient queue"
+
+        ];
+
+    }
+
+
+    /* NURSE */
+
+    else if(staff.role==="Nurse"){
+
+        works=[
+
+            "Check today's patient queue",
+
+            "Assist doctors",
+
+            "Monitor assigned patients",
+
+            "Update patient status",
+
+            "Check ward requirements",
+
+            "Prepare patients for consultation"
+
+        ];
+
+    }
+
+
+    /* RECEPTIONIST */
+
+    else if(staff.role==="Receptionist"){
+
+        works=[
+
+            "Check today's appointments",
+
+            "Register new patients",
+
+            "Manage appointment bookings",
+
+            "Manage patient tokens",
+
+            "Guide patients to departments",
+
+            "Check waiting queue"
+
+        ];
+
+    }
+
+
+    /* OTHER STAFF */
+
+    else{
+
+        works=[
+
+            "Check today's assigned tasks",
+
+            "Review hospital notifications",
+
+            "Assist hospital team",
+
+            "Update assigned work",
+
+            "Check department requirements",
+
+            "Report completed tasks"
+
+        ];
+
+    }
+
+
+    works.forEach(
+        function(work){
+
+            let li=
+            document.createElement("li");
+
+
+            li.innerText=work;
+
+
+            workList.appendChild(li);
+
+        }
+    );
+
+}
+
+
+/* =====================================================
+   DISPLAY REGISTERED DOCTORS
+===================================================== */
+
+function displayRegisteredDoctors(){
+
+    let doctors =
+    JSON.parse(
+        localStorage.getItem("registeredDoctors")
+    ) || [];
+
+
+    let container =
+    document.getElementById(
+        "registeredDoctorContainer"
+    );
+
+
+    let title =
+    document.getElementById(
+        "newDoctorTitle"
+    );
+
+
+    container.innerHTML="";
+
+
+    if(doctors.length===0){
+
+        title.style.display="none";
+
+        return;
+
+    }
+
+
+    title.style.display="block";
+
+
+    doctors.forEach(
+        function(doctor){
+
+            let card =
+            document.createElement("div");
+
+
+            card.className="doctor-card";
+
+
+            card.innerHTML=`
+
+                <div class="default-doctor-image">
+
+                    👨‍⚕️
+
+                </div>
+
+
+                <div class="doctor-info">
+
+
+                    <h3>
+
+                        ${doctor.name}
+
+                    </h3>
+
+
+                    <p class="specialization">
+
+                        ${doctor.department}
+
+                    </p>
+
+
+                    <p>
+
+                        ${doctor.qualification}
+
+                    </p>
+
+
+                    <p>
+
+                        ${doctor.experience} Years Experience
+
+                    </p>
+
+
+                    <p>
+
+                        Available for Appointment
+
+                    </p>
+
+
+                    <a
+
+                    href="appointment.html?doctor=${encodeURIComponent(doctor.name)}&department=${encodeURIComponent(doctor.department)}"
+
+                    class="doctor-btn">
+
+
+                        📅 Book Appointment
+
+
+                    </a>
+
+
+                </div>
+
+            `;
+
+
+            container.appendChild(card);
+
+        }
+    );
+
+}
+
+
+/* =====================================================
+   LOGOUT
+===================================================== */
+
+function logout(){
+
+    document.getElementById(
+        "dashboard"
+    ).style.display="none";
+
+}
+
+
+/* =====================================================
+   LOAD REGISTERED DOCTORS
+===================================================== */
+
+window.addEventListener(
+"load",
+function(){
+
+    displayRegisteredDoctors();
+
+});
+
+</script>
+
+</body>
+
+</html>

@@ -1,735 +1,599 @@
-import datetime
 import json
-import math
-import re
-import secrets
 import uuid
+from datetime import date, timedelta
 from functools import wraps
 
-from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.decorators import login_required
-from django.core.cache import cache
+from django.contrib.auth.models import User
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.csrf import ensure_csrf_cookie
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 
-from . import ai
-from .models import AmbulanceRequest, Appointment, Doctor, Hospital
+from .models import Appointment, Doctor, Hospital, StaffProfile
+from .services import SLOTS, create_doctor_with_login, hospital_code, populate_hospital
 
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-SLOTS = [
-    f"{(h - 1) % 12 + 1:02d}:{m:02d} {'AM' if h < 12 else 'PM'}"
-    for h in range(9, 17)
-    for m in (0, 30)
-]
-MAX_ADVANCE_DAYS = 7
-PHONE_RE = re.compile(r"^[6-9]\d{9}$")
-VEHICLE_RE = re.compile(r"^[A-Za-z0-9 \-]{0,20}$")
-PROBLEMS = {p for p, _ in AmbulanceRequest.PROBLEM_CHOICES}
-TAMIL_RE = re.compile(r"[\u0B80-\u0BFF]")
-MAX_SEARCH_RESULTS = 30
+ROLE_HOME = {
+    "super_admin": "/super-admin/",
+    "hospital_admin": "/hospital-admin/",
+    "doctor": "/doctor/",
+    "nurse": "/nurse/",
+    "receptionist": "/reception/",
+}
+ROLE_TEMPLATE = {
+    "super_admin": "super_admin_dashboard.html",
+    "hospital_admin": "hospital_admin_dashboard.html",
+    "doctor": "doctor_dashboard.html",
+    "nurse": "nurse_dashboard.html",
+    "receptionist": "reception_dashboard.html",
+}
+OPEN = ("Booked", "Waiting", "In Consultation")
 
 
-def err(message, status=400):
-    return JsonResponse({"ok": False, "error": message}, status=status)
-
-
-def json_body(request):
+# ---------------------------------------------------------------- helpers
+def body(request):
     try:
-        data = json.loads(request.body.decode("utf-8") or "{}")
-    except (ValueError, UnicodeDecodeError):
+        return json.loads(request.body.decode("utf-8") or "{}")
+    except Exception:
+        return {}
+
+
+def err(msg, status=400):
+    return JsonResponse({"status": "error", "message": msg}, status=status)
+
+
+def profile_of(request):
+    if not request.user.is_authenticated:
         return None
-    return data if isinstance(data, dict) else None
-
-
-def parse_int(value):
     try:
-        if isinstance(value, bool):
-            return None
-        return int(value)
-    except (TypeError, ValueError):
+        p = request.user.staff
+    except StaffProfile.DoesNotExist:
         return None
+    return p if p.access_enabled else None
 
 
-def normalize_phone(raw):
-    digits = re.sub(r"\D", "", str(raw or ""))
-    if len(digits) == 12 and digits.startswith("91"):
-        digits = digits[2:]
-    elif len(digits) == 11 and digits.startswith("0"):
-        digits = digits[1:]
-    return digits if PHONE_RE.match(digits) else None
+def api_role(*roles):
+    """API decorator: must be logged in with one of the roles."""
+    def deco(fn):
+        @wraps(fn)
+        def inner(request, *a, **kw):
+            p = profile_of(request)
+            if not p:
+                return err("Login required", 401)
+            if p.role not in roles:
+                return err("This role cannot do that", 403)
+            request.profile = p
+            return fn(request, *a, **kw)
+        return inner
+    return deco
 
 
-def mask_name(name):
-    name = (name or "").strip()
-    return name[:1] + "*" * max(len(name) - 1, 0)
+def page_role(role):
+    def deco(fn):
+        @wraps(fn)
+        def inner(request, *a, **kw):
+            p = profile_of(request)
+            if not p:
+                return redirect("/staff-login.html")
+            if p.role != role:
+                return redirect(ROLE_HOME[p.role])
+            request.profile = p
+            return fn(request, *a, **kw)
+        return inner
+    return deco
 
 
-def haversine_km(lat1, lon1, lat2, lon2):
-    r = 6371.0
-    p1, p2 = math.radians(lat1), math.radians(lat2)
-    dphi = p2 - p1
-    dlmb = math.radians(lon2 - lon1)
-    a = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlmb / 2) ** 2
-    return 2 * r * math.asin(math.sqrt(a))
-
-
-def queue_ahead(appt):
-    """Number of active appointments for the same doctor/day booked before this one."""
-    qs = Appointment.objects.filter(
-        doctor=appt.doctor,
-        appointment_date=appt.appointment_date,
-        status__in=Appointment.ACTIVE_STATUSES,
-        id__lt=appt.id,
-    )
-    return qs.count()
-
-
-# ---------------------------------------------------------------------------
-# Pages
-# ---------------------------------------------------------------------------
-
-YOUTUBE_RE = re.compile(r"(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})")
-VIDEO_FILE_RE = re.compile(r"^(?:https?://|/)[^\s\"'<>]+\.(?:mp4|webm)(?:\?[^\s\"'<>]*)?$", re.I)
-
-
-def first_aid_config():
-    """What the side first-aid widget plays: a YouTube video, a video file, or animated Tamil steps."""
-    url = (settings.FIRST_AID_VIDEO_URL or "").strip()
-    m = YOUTUBE_RE.search(url)
-    if m:
-        vid = m.group(1)
-        return {"kind": "youtube", "src": (
-            f"https://www.youtube-nocookie.com/embed/{vid}?autoplay=1&mute=1&loop=1&playlist={vid}&playsinline=1&controls=1")}
-    if VIDEO_FILE_RE.match(url):
-        return {"kind": "file", "src": url}
-    return {"kind": "steps", "src": ""}
-
-
-@ensure_csrf_cookie
-def home(request):
-    return render(request, "hospital/patient.html", {
-        "slots": SLOTS, "max_advance_days": MAX_ADVANCE_DAYS, "first_aid": first_aid_config(),
-    })
-
-
-def voice_test(request):
-    """Diagnostic page: lists the voices installed in THIS browser and plays a Tamil sentence."""
-    return render(request, "hospital/voice_test.html")
-
-
-@ensure_csrf_cookie
-def token_page(request, token_id=""):
-    return render(request, "hospital/token.html", {"token_id": token_id.upper()})
-
-
-MAX_LOGIN_FAILURES = 5
-LOCKOUT_SECONDS = 15 * 60
-
-
-def _client_ip(request):
-    return request.META.get("REMOTE_ADDR", "unknown")
-
-
-@ensure_csrf_cookie
-def staff_login(request):
-    if request.user.is_authenticated and hasattr(request.user, "staff_profile"):
-        return redirect("staff_portal")
-
-    error = None
-    if request.method == "POST":
-        username = request.POST.get("username", "").strip()
-        password = request.POST.get("password", "")
-        key = f"login-fail:{_client_ip(request)}:{username.lower()}"
-        if cache.get(key, 0) >= MAX_LOGIN_FAILURES:
-            error = "Too many failed attempts. Please try again in 15 minutes."
-        else:
-            user = authenticate(request, username=username, password=password)
-            if user is not None and hasattr(user, "staff_profile"):
-                cache.delete(key)
-                login(request, user)
-                nxt = request.GET.get("next", "")
-                if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
-                    return redirect(nxt)
-                return redirect("staff_portal")
-            cache.set(key, cache.get(key, 0) + 1, LOCKOUT_SECONDS)
-            error = "Invalid username or password."
-    return render(request, "hospital/staff_login.html", {"error": error})
-
-
-@require_POST
-def staff_logout(request):
-    logout(request)
-    return redirect("staff_login")
-
-
-@login_required
-@ensure_csrf_cookie
-def staff_portal(request):
-    profile = getattr(request.user, "staff_profile", None)
-    if profile is None:
-        logout(request)
-        return redirect("staff_login")
-    ctx = {
-        "role": profile.role,
-        "role_label": profile.get_role_display(),
-        "hospital": profile.hospital.name,
-        "username": request.user.username,
+def appt_dict(a):
+    return {
+        "id": a.id, "token": a.token_id, "patient": a.patient_name, "age": a.patient_age, "phone": a.patient_phone,
+        "doctor": a.doctor.name if a.doctor else "-", "doctor_id": a.doctor_id, "department": a.department,
+        "slot": a.slot_time, "date": a.appointment_date.isoformat(), "mode": a.mode, "status": a.status,
+        "hospital": a.hospital.name if a.hospital else "-",
     }
-    return render(request, "hospital/staff_portal.html", {"ctx": ctx})
 
 
-# ---------------------------------------------------------------------------
-# Patient APIs
-# ---------------------------------------------------------------------------
-
-@require_GET
-def api_hospital_list(request):
-    """Names only: fills the 'Select Hospital' dropdown. No doctors, beds or locations."""
-    return JsonResponse({"ok": True, "hospitals": [
-        {"id": h.id, "name": h.name, "location": h.location} for h in Hospital.objects.all()
-    ]})
-
-
-@require_GET
-def api_hospitals(request):
-    """Search-driven listing: nothing is returned until the user searches or picks a department."""
-    q = request.GET.get("q", "").strip()
-    dept = request.GET.get("dept", "").strip()
-    hospital_id = parse_int(request.GET.get("hospital"))
-
-    departments = list(
-        Doctor.objects.order_by("department_name").values_list("department_name", flat=True).distinct()
-    )
-    if len(q) < 2 and not dept and hospital_id is None:
-        return JsonResponse({"ok": True, "hospitals": [], "departments": departments, "searched": False})
-
-    hospitals = Hospital.objects.prefetch_related("doctors")
-    if hospital_id is not None:
-        hospitals = hospitals.filter(pk=hospital_id)
-    if q:
-        hospitals = hospitals.filter(
-            Q(name__icontains=q) | Q(location__icontains=q)
-            | Q(doctors__name__icontains=q) | Q(doctors__department_name__icontains=q)
-        )
-    if dept:
-        hospitals = hospitals.filter(doctors__department_name__iexact=dept)
-    hospitals = hospitals.distinct()[:MAX_SEARCH_RESULTS]
-
-    ql = q.lower()
-    data = []
-    for h in hospitals:
-        hospital_matches = bool(ql) and (ql in h.name.lower() or ql in h.location.lower())
-        docs = []
-        for d in h.doctors.all():
-            if dept and d.department_name.lower() != dept.lower():
-                continue
-            if ql and not hospital_matches and ql not in d.name.lower() and ql not in d.department_name.lower():
-                continue
-            docs.append({
-                "id": d.id, "name": d.name, "department": d.department_name,
-                "qualification": d.qualification, "experience": d.years_of_experience,
-                "fee": float(d.consultation_fee), "status": d.status,
-            })
-        data.append({
-            "id": h.id, "name": h.name, "location": h.location,
-            "latitude": h.latitude, "longitude": h.longitude,
-            "icu_count": h.icu_count, "normal_beds_count": h.normal_beds_count,
-            "ambulance_count": h.ambulance_count, "pharmacy_name": h.pharmacy_name,
-            "contact_number": h.contact_number, "doctors": docs,
-        })
-    return JsonResponse({"ok": True, "hospitals": data, "departments": departments, "searched": True})
+def doctor_dict(d):
+    login_p = getattr(d, "login", None)
+    return {
+        "id": d.id, "name": d.name, "department": d.department_name, "qualification": d.qualification,
+        "experience": d.years_of_experience, "gender": d.gender, "phone": d.doctor_number, "fee": float(d.consultation_fee),
+        "status": d.status,
+        "username": login_p.user.username if login_p else None,
+        "access": bool(login_p and login_p.access_enabled),
+    }
 
 
-@require_POST
-def api_book(request):
-    data = json_body(request)
-    if data is None:
-        return err("Invalid request.")
-
-    name = str(data.get("patient_name", "")).strip()
-    phone = normalize_phone(data.get("patient_phone"))
-    age = parse_int(data.get("patient_age"))
-    mode = data.get("mode", "instant")
-    doctor_id = parse_int(data.get("doctor_id"))
-
-    if not (2 <= len(name) <= 150):
-        return err("Please enter the patient's name.")
-    if phone is None:
-        return err("Enter a valid 10-digit Indian mobile number.")
-    if age is None or not (0 <= age <= 120):
-        return err("Enter a valid age (0-120).")
-    if mode not in ("instant", "prebook", "virtual"):
-        return err("Invalid booking type.")
-
-    doctor = Doctor.objects.select_related("hospital").filter(pk=doctor_id).first()
-    if doctor is None:
-        return err("Doctor not found.", 404)
-
+def last_days(n=7):
     today = timezone.localdate()
-    if mode in ("prebook", "virtual"):
-        try:
-            date = datetime.date.fromisoformat(str(data.get("appointment_date", "")))
-        except ValueError:
-            return err("Choose a valid appointment date.")
-        if not (today + datetime.timedelta(days=1) <= date <= today + datetime.timedelta(days=MAX_ADVANCE_DAYS)):
-            return err(f"Advance booking is allowed from tomorrow up to {MAX_ADVANCE_DAYS} days ahead.")
-        slot = data.get("slot_time")
-        if slot not in SLOTS:
-            return err("Choose a valid time slot.")
-        if doctor.status == "On Leave":
-            return err(f"{doctor.name} is on leave.")
-    else:
-        date = today
-        slot = "Walk-in"
-        if doctor.status != "Available":
-            return err(f"{doctor.name} is currently {doctor.status}. Please choose Advance Pre-Book.")
-
-    with transaction.atomic():
-        duplicate = Appointment.objects.filter(
-            patient_phone=phone, doctor=doctor, appointment_date=date,
-            status__in=Appointment.ACTIVE_STATUSES,
-        ).exists()
-        if duplicate:
-            return err("You already have an active token with this doctor for that day.", 409)
-
-        token = None
-        for _ in range(5):
-            candidate = f"TNV-{uuid.uuid4().hex[:6].upper()}"
-            if not Appointment.objects.filter(token_id=candidate).exists():
-                token = candidate
-                break
-        if token is None:
-            return err("Could not generate a token, please try again.", 500)
-
-        appt = Appointment.objects.create(
-            token_id=token,
-            hospital=doctor.hospital,
-            doctor=doctor,
-            patient_name=name,
-            patient_age=age,
-            patient_phone=phone,
-            mode=mode,
-            appointment_date=date,
-            slot_time=slot,
-            fee_amount=doctor.consultation_fee,
-            is_fee_paid=True,  # demo payment: no real gateway is connected
-            video_room_id=f"tnv-{uuid.uuid4().hex[:10]}" if mode == "virtual" else None,
-        )
-
-    ahead = queue_ahead(appt)
-    return JsonResponse({
-        "ok": True,
-        "token_id": appt.token_id,
-        "hospital": doctor.hospital.name,
-        "doctor": doctor.name,
-        "date": str(date),
-        "slot": slot,
-        "fee": float(appt.fee_amount),
-        "position": ahead + 1,
-        "is_virtual": mode == "virtual",
-        "payment_note": "Demo payment recorded (no real payment gateway connected).",
-    }, status=201)
+    return [today - timedelta(days=i) for i in range(n - 1, -1, -1)]
 
 
-@require_GET
-def api_token_status(request, token_id):
-    appt = (
-        Appointment.objects.select_related("hospital", "doctor")
-        .filter(token_id=token_id.strip().upper())
-        .first()
-    )
-    if appt is None:
-        return err("Token not found. Please check the token number.", 404)
-
-    active = appt.status in Appointment.ACTIVE_STATUSES
-    ahead = queue_ahead(appt) if active else None
-    is_today = appt.appointment_date == timezone.localdate()
-    est_wait = None
-    if active and is_today and appt.status == "waiting":
-        est_wait = ahead * settings.AVG_CONSULT_MINUTES
-
-    return JsonResponse({
-        "ok": True,
-        "token_id": appt.token_id,
-        "patient_name": mask_name(appt.patient_name),
-        "status": appt.status,
-        "status_label": appt.get_status_display(),
-        "hospital": appt.hospital.name,
-        "doctor": appt.doctor.name,
-        "department": appt.doctor.department_name,
-        "mode": appt.get_mode_display(),
-        "date": str(appt.appointment_date),
-        "slot": appt.slot_time,
-        "is_today": is_today,
-        "position": (ahead + 1) if active else None,
-        "patients_ahead": ahead,
-        "est_wait_minutes": est_wait,
-        "video_url": (
-            f"https://meet.jit.si/{appt.video_room_id}"
-            if appt.video_room_id and active and is_today else None
-        ),
-    })
+def trend(qs, days):
+    counts = {r["appointment_date"]: r["c"] for r in
+              qs.filter(appointment_date__in=days).values("appointment_date").annotate(c=Count("id"))}
+    return {"labels": [d.strftime("%d %b") for d in days], "values": [counts.get(d, 0) for d in days]}
 
 
-@require_POST
-def api_token_cancel(request, token_id):
-    data = json_body(request)
-    if data is None:
-        return err("Invalid request.")
-    phone = normalize_phone(data.get("phone"))
-    with transaction.atomic():
-        appt = Appointment.objects.select_for_update().filter(token_id=token_id.strip().upper()).first()
-        if appt is None:
-            return err("Token not found.", 404)
-        if phone is None or not secrets.compare_digest(phone, appt.patient_phone):
-            return err("The mobile number does not match this token.", 403)
-        if appt.status != "waiting":
-            return err("Only a waiting appointment can be cancelled.", 409)
-        appt.status = "cancelled"
-        appt.save(update_fields=["status"])
-    return JsonResponse({"ok": True, "status": appt.status, "status_label": appt.get_status_display()})
+def status_breakdown(qs):
+    m = {r["status"]: r["c"] for r in qs.values("status").annotate(c=Count("id"))}
+    return {"labels": [s for s, _ in Appointment.STATUS_CHOICES], "values": [m.get(s, 0) for s, _ in Appointment.STATUS_CHOICES]}
 
 
-@require_POST
-def api_chat(request):
-    data = json_body(request)
-    if data is None:
-        return err("Invalid request.")
-    msg = str(data.get("message", "")).strip()[:500]
-    if not msg:
-        return err("Please type or speak your question.")
-
-    reply = None
-    if settings.ANTHROPIC_API_KEY:
-        rate_key = f"chat-rate:{_client_ip(request)}"
-        used = cache.get(rate_key, 0)
-        if used < settings.AI_REQUESTS_PER_10_MIN:
-            cache.set(rate_key, used + 1, 600)
-            reply = ai.ask_claude(msg, data.get("history"))
-    source = "ai"
-    if not reply:
-        reply, _lang = ai.rule_reply(msg, settings.SUPPORT_PHONE)
-        source = "rules"
-    return JsonResponse({
-        "ok": True, "source": source, "reply": reply,
-        "lang": "ta" if TAMIL_RE.search(reply) else "en",
-    })
+# ---------------------------------------------------------------- pages
+@ensure_csrf_cookie
+def staff_login_page(request):
+    p = profile_of(request)
+    if p:
+        return redirect(ROLE_HOME[p.role])
+    return render(request, "staff-login.html")
 
 
-@require_POST
-def api_sos(request):
-    data = json_body(request)
-    if data is None:
-        return err("Invalid request.")
+@page_role("doctor")
+def doctor_page(request):
+    return render(request, ROLE_TEMPLATE["doctor"], {"p": request.profile})
+
+
+@page_role("nurse")
+def nurse_page(request):
+    return render(request, ROLE_TEMPLATE["nurse"], {"p": request.profile})
+
+
+@page_role("receptionist")
+def reception_page(request):
+    return render(request, ROLE_TEMPLATE["receptionist"], {"p": request.profile})
+
+
+@page_role("hospital_admin")
+def hospital_admin_page(request):
+    return render(request, ROLE_TEMPLATE["hospital_admin"], {"p": request.profile})
+
+
+@page_role("super_admin")
+def super_admin_page(request):
+    return render(request, ROLE_TEMPLATE["super_admin"], {"p": request.profile})
+
+
+# ---------------------------------------------------------------- auth
+@csrf_exempt
+def api_login(request):
+    if request.method != "POST":
+        return err("POST only", 405)
+    d = body(request)
+    user = authenticate(request, username=(d.get("username") or "").strip(), password=d.get("password") or "")
+    if not user:
+        return err("Wrong username or password", 401)
     try:
-        lat = float(data.get("latitude"))
-        lng = float(data.get("longitude"))
-    except (TypeError, ValueError):
-        return err("Location is required to request an ambulance.")
-    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
-        return err("Invalid location.")
-
-    problem = data.get("problem", "other")
-    if problem not in PROBLEMS:
-        problem = "other"
-    phone = normalize_phone(data.get("patient_phone")) or ""
-    name = str(data.get("patient_name", "")).strip()[:150]
-
-    candidates = list(Hospital.objects.filter(ambulance_count__gt=0))
-    if not candidates:
-        return err(f"No ambulance is currently available. Please call {settings.SUPPORT_PHONE} immediately.", 503)
-
-    best = min(candidates, key=lambda h: haversine_km(lat, lng, h.latitude, h.longitude))
-    distance = round(haversine_km(lat, lng, best.latitude, best.longitude), 1)
-    eta = max(3, round(distance / 35 * 60))  # assumes ~35 km/h average city speed
-
-    req = AmbulanceRequest.objects.create(
-        hospital=best, patient_name=name, patient_phone=phone, problem=problem,
-        latitude=lat, longitude=lng, distance_km=distance, eta_minutes=eta,
-        cancel_key=secrets.token_urlsafe(16),
-    )
-    return JsonResponse({
-        "ok": True, "id": req.id, "key": req.cancel_key, "hospital": best.name,
-        "hospital_phone": best.contact_number, "distance_km": distance,
-        "eta_minutes": eta, "status": req.status,
-    }, status=201)
+        prof = user.staff
+    except StaffProfile.DoesNotExist:
+        return err("This account is not a staff account", 403)
+    if not prof.access_enabled:
+        return err("Your access has been disabled by the hospital admin", 403)
+    login(request, user)
+    return JsonResponse({"status": "success", "role": prof.role, "redirect": ROLE_HOME[prof.role], "name": prof.display_name})
 
 
-def _get_sos_for_requester(pk, key):
-    """The requester proves ownership with the secret key returned when the SOS was created."""
-    req = AmbulanceRequest.objects.select_related("hospital").filter(pk=pk).first()
-    if req is None or not key or not req.cancel_key or not secrets.compare_digest(str(key), req.cancel_key):
-        return None
-    return req
+def api_logout(request):
+    logout(request)
+    return redirect("/staff-login.html")
 
 
-@require_GET
-def api_sos_status(request, pk):
-    req = _get_sos_for_requester(pk, request.GET.get("key", ""))
-    if req is None:
-        return err("Request not found.", 404)
-    elapsed = 0
-    if req.dispatched_at:
-        elapsed = max(0, int((timezone.now() - req.dispatched_at).total_seconds()))
-    h = req.hospital
-    return JsonResponse({
-        "ok": True, "id": req.id, "status": req.status,
-        "hospital": h.name if h else "", "hospital_phone": h.contact_number if h else "",
-        "hospital_lat": h.latitude if h else None, "hospital_lng": h.longitude if h else None,
-        "patient_lat": req.latitude, "patient_lng": req.longitude,
-        "eta_minutes": req.eta_minutes, "distance_km": req.distance_km,
-        "vehicle_number": req.vehicle_number, "dispatch_elapsed_sec": elapsed,
-    })
+def api_me(request):
+    p = profile_of(request)
+    if not p:
+        return err("Login required", 401)
+    return JsonResponse({"status": "success", "role": p.role, "name": p.display_name,
+                         "hospital": p.hospital.name if p.hospital else "All hospitals"})
 
 
-@require_POST
-def api_sos_cancel(request, pk):
-    data = json_body(request)
-    if data is None:
-        return err("Invalid request.")
-    with transaction.atomic():
-        req = _get_sos_for_requester(pk, data.get("key", ""))
-        if req is None:
-            return err("Request not found.", 404)
-        req = AmbulanceRequest.objects.select_for_update().get(pk=req.pk)
-        if req.status == "cancelled":
-            return JsonResponse({"ok": True, "status": "cancelled"})
-        if req.status != "requested":
-            return err(
-                f"The ambulance is already {req.get_status_display().lower()}. "
-                f"Please call the hospital or {settings.SUPPORT_PHONE} to stop it.", 409)
-        req.status = "cancelled"
-        req.save(update_fields=["status"])
-    return JsonResponse({"ok": True, "status": "cancelled"})
+# ---------------------------------------------------------------- public: grid + booking
+def api_grid(request):
+    out = []
+    today = timezone.localdate()
+    waiting = {r["hospital_id"]: r["c"] for r in Appointment.objects.filter(
+        appointment_date=today, status__in=OPEN).values("hospital_id").annotate(c=Count("id"))}
+    for h in Hospital.objects.prefetch_related("doctors"):
+        out.append({
+            "id": h.id, "name": h.name, "location": h.location, "latitude": h.latitude, "longitude": h.longitude,
+            "icu_count": h.icu_count, "normal_beds_count": h.normal_beds_count, "ambulance_count": h.ambulance_count,
+            "pharmacy_name": h.pharmacy_name, "contact_number": h.contact_number,
+            "today_open_patients": waiting.get(h.id, 0),
+            "doctors": [{"id": d.id, "name": d.name, "department": d.department_name, "qualification": d.qualification,
+                         "experience": d.years_of_experience, "gender": d.gender, "phone": d.doctor_number,
+                         "fee": float(d.consultation_fee), "status": d.status} for d in h.doctors.all()],
+        })
+    return JsonResponse({"status": "success", "hospitals": out})
 
 
-# ---------------------------------------------------------------------------
-# Staff APIs
-# ---------------------------------------------------------------------------
-
-def staff_api(roles=None):
-    """Require a logged-in staff user, optionally restricted to certain roles."""
-    def decorator(view):
-        @wraps(view)
-        def wrapper(request, *args, **kwargs):
-            if not request.user.is_authenticated:
-                return err("Please log in.", 401)
-            profile = getattr(request.user, "staff_profile", None)
-            if profile is None:
-                return err("This account is not a staff account.", 403)
-            if roles and profile.role not in roles:
-                return err("Your role is not allowed to do this.", 403)
-            request.staff = profile
-            return view(request, *args, **kwargs)
-        return wrapper
-    return decorator
-
-
-STATUS_TRANSITIONS = {
-    "waiting": {"in_consultation", "cancelled"},
-    "in_consultation": {"completed", "cancelled"},
-}
-ROLE_STATUS_PERMISSIONS = {
-    "admin": {"in_consultation", "completed", "cancelled"},
-    "doctor": {"in_consultation", "completed"},
-    "receptionist": {"cancelled"},
-    "nurse": set(),
-}
-
-
-@require_GET
-@staff_api()
-def api_staff_queue(request):
-    profile = request.staff
+@csrf_exempt
+def api_book(request):
+    """Online booking from the public site. Max 5 patients per doctor per slot."""
+    if request.method != "POST":
+        return err("POST only", 405)
+    d = body(request)
     try:
-        date = datetime.date.fromisoformat(request.GET.get("date", ""))
+        doctor = Doctor.objects.select_related("hospital").get(pk=d.get("doctor_id"))
+    except (Doctor.DoesNotExist, ValueError, TypeError):
+        return err("Doctor not found")
+    name = (d.get("patient_name") or "").strip()
+    phone = (d.get("patient_phone") or "").strip()
+    if not name or not phone:
+        return err("Patient name and phone are required")
+    mode = d.get("mode", "instant")
+    date_str = d.get("date") or timezone.localdate().isoformat()
+    slot = d.get("slot") or SLOTS[1]
+    try:
+        day = date.fromisoformat(date_str[:10])
     except ValueError:
-        date = timezone.localdate()
+        return err("Bad date")
+    if doctor.status == "On Leave":
+        return err("Doctor is on leave")
+    with transaction.atomic():
+        if Appointment.objects.filter(patient_phone=phone, appointment_date=day, slot_time=slot).exclude(status="Cancelled").exists():
+            return err("This phone number already has a booking for that date and slot")
+        taken = Appointment.objects.filter(doctor=doctor, appointment_date=day, slot_time=slot).exclude(status="Cancelled").count()
+        if taken >= 5:
+            return err("Slot is full (5/5). Please choose another time")
+        token = d.get("token_id") or (("PB-" if mode == "prebook" else "TK-") + uuid.uuid4().hex[:5].upper())
+        a = Appointment.objects.create(
+            token_id=token, hospital=doctor.hospital, doctor=doctor, department=doctor.department_name,
+            patient_name=name, patient_age=int(d.get("patient_age") or 25), patient_phone=phone, mode=mode,
+            appointment_date=day, slot_time=slot, is_fee_paid=bool(d.get("paid")),
+            video_room_id="telehealth-" + uuid.uuid4().hex[:8] if mode == "virtual" else None)
+    return JsonResponse({"status": "success", "token_id": a.token_id, "slot_count": taken + 1})
 
-    qs = Appointment.objects.select_related("doctor").filter(
-        hospital=profile.hospital, appointment_date=date
-    )
-    if profile.role == "doctor" and profile.doctor_id:
-        qs = qs.filter(doctor_id=profile.doctor_id)
 
-    items, counts = [], {"waiting": 0, "in_consultation": 0, "completed": 0, "cancelled": 0}
+@csrf_exempt
+def api_cancel(request):
+    """Public: cancel a booking by token or phone number."""
+    if request.method != "POST":
+        return err("POST only", 405)
+    val = (body(request).get("value") or "").strip()
+    if not val:
+        return err("Enter token or phone number")
+    qs = Appointment.objects.filter(Q(token_id__iexact=val) | Q(patient_phone=val)).exclude(status__in=("Cancelled", "Completed"))
+    tokens = list(qs.values_list("token_id", flat=True))
+    qs.update(status="Cancelled")
+    return JsonResponse({"status": "success", "cancelled": len(tokens), "tokens": tokens})
+
+
+# ---------------------------------------------------------------- doctor
+@api_role("doctor")
+def api_doctor_dashboard(request):
+    p = request.profile
+    doc = p.doctor
+    today = timezone.localdate()
+    qs = Appointment.objects.filter(doctor=doc, appointment_date=today).exclude(status="Cancelled").select_related("doctor", "hospital")
+    by_slot = {s: [] for s in SLOTS}
     for a in qs:
-        counts[a.status] += 1
-        items.append({
-            "id": a.id, "token_id": a.token_id, "patient_name": a.patient_name,
-            "age": a.patient_age, "phone": a.patient_phone, "doctor": a.doctor.name,
-            "mode": a.get_mode_display(), "slot": a.slot_time, "status": a.status,
-            "status_label": a.get_status_display(), "paid": a.is_fee_paid,
-        })
-    return JsonResponse({"ok": True, "date": str(date), "counts": counts, "appointments": items})
-
-
-@require_POST
-@staff_api()
-def api_staff_appointment_status(request, pk):
-    profile = request.staff
-    data = json_body(request)
-    if data is None:
-        return err("Invalid request.")
-    new_status = data.get("status")
-
-    with transaction.atomic():
-        appt = Appointment.objects.select_for_update().filter(pk=pk, hospital=profile.hospital).first()
-        if appt is None:
-            return err("Appointment not found.", 404)
-        if profile.role == "doctor" and profile.doctor_id and appt.doctor_id != profile.doctor_id:
-            return err("You can only update your own patients.", 403)
-        if new_status not in ROLE_STATUS_PERMISSIONS[profile.role]:
-            return err("Your role is not allowed to make this change.", 403)
-        if new_status not in STATUS_TRANSITIONS.get(appt.status, set()):
-            return err(f"Cannot change status from '{appt.get_status_display()}' to '{new_status}'.", 409)
-        appt.status = new_status
-        appt.save(update_fields=["status"])
-    return JsonResponse({"ok": True, "status": appt.status, "status_label": appt.get_status_display()})
-
-
-@require_http_methods(["GET", "POST"])
-@staff_api()
-def api_staff_beds(request):
-    profile = request.staff
-    if request.method == "GET":
-        h = profile.hospital
-        return JsonResponse({
-            "ok": True, "icu_count": h.icu_count,
-            "normal_beds_count": h.normal_beds_count, "ambulance_count": h.ambulance_count,
-        })
-
-    if profile.role not in ("admin", "nurse"):
-        return err("Only nurses and admins can update bed availability.", 403)
-    data = json_body(request)
-    if data is None:
-        return err("Invalid request.")
-
-    values = {}
-    for field in ("icu_count", "normal_beds_count", "ambulance_count"):
-        if field in data:
-            n = parse_int(data[field])
-            if n is None or not (0 <= n <= 5000):
-                return err(f"{field} must be a whole number between 0 and 5000.")
-            values[field] = n
-    if not values:
-        return err("Nothing to update.")
-
-    with transaction.atomic():
-        h = Hospital.objects.select_for_update().get(pk=profile.hospital_id)
-        for field, n in values.items():
-            setattr(h, field, n)
-        h.save(update_fields=list(values))
+        by_slot.setdefault(a.slot_time, []).append(appt_dict(a))
+    week = trend(Appointment.objects.filter(doctor=doc).exclude(status="Cancelled"), last_days(7))
     return JsonResponse({
-        "ok": True, "icu_count": h.icu_count,
-        "normal_beds_count": h.normal_beds_count, "ambulance_count": h.ambulance_count,
+        "status": "success",
+        "doctor": doctor_dict(doc), "hospital": p.hospital.name, "today": today.isoformat(),
+        "totals": {"today": qs.count(), "waiting": qs.filter(status__in=("Booked", "Waiting")).count(),
+                   "in_consultation": qs.filter(status="In Consultation").count(),
+                   "completed": qs.filter(status="Completed").count()},
+        "slots": [{"slot": s, "count": len(v), "patients": v} for s, v in by_slot.items()],
+        "week": week,
     })
 
 
-@require_GET
-@staff_api()
-def api_staff_doctors(request):
-    docs = Doctor.objects.filter(hospital=request.staff.hospital)
+@csrf_exempt
+@api_role("doctor")
+def api_doctor_action(request):
+    d = body(request)
+    new = d.get("status")
+    if new not in ("In Consultation", "Completed", "Waiting"):
+        return err("Bad status")
+    try:
+        a = Appointment.objects.get(pk=d.get("id"), doctor=request.profile.doctor)
+    except Appointment.DoesNotExist:
+        return err("Appointment not found", 404)
+    a.status = new
+    a.save(update_fields=["status"])
+    doc = request.profile.doctor
+    doc.status = "Busy" if new == "In Consultation" else ("Available" if doc.status == "Busy" else doc.status)
+    doc.save(update_fields=["status"])
+    return JsonResponse({"status": "success"})
+
+
+# ---------------------------------------------------------------- nurse
+@api_role("nurse")
+def api_nurse_dashboard(request):
+    h = request.profile.hospital
+    today = timezone.localdate()
+    counts = {r["doctor_id"]: r for r in Appointment.objects.filter(hospital=h, appointment_date=today).exclude(status="Cancelled")
+              .values("doctor_id").annotate(total=Count("id"), open=Count("id", filter=Q(status__in=OPEN)))}
+    docs = []
+    for d in h.doctors.select_related("login"):
+        c = counts.get(d.id, {})
+        row = doctor_dict(d)
+        row.update({"today_total": c.get("total", 0), "today_open": c.get("open", 0)})
+        docs.append(row)
+    return JsonResponse({"status": "success", "hospital": h.name, "doctors": docs,
+                         "summary": {"available": sum(1 for x in docs if x["status"] == "Available"),
+                                     "busy": sum(1 for x in docs if x["status"] in ("Busy", "In Surgery")),
+                                     "leave": sum(1 for x in docs if x["status"] == "On Leave")}})
+
+
+@csrf_exempt
+@api_role("nurse", "hospital_admin")
+def api_nurse_set_status(request):
+    d = body(request)
+    if d.get("status") not in dict(Doctor.STATUS_CHOICES):
+        return err("Bad status")
+    try:
+        doc = Doctor.objects.get(pk=d.get("doctor_id"), hospital=request.profile.hospital)
+    except Doctor.DoesNotExist:
+        return err("Doctor not found", 404)
+    doc.status = d["status"]
+    doc.save(update_fields=["status"])
+    return JsonResponse({"status": "success"})
+
+
+# ---------------------------------------------------------------- receptionist
+@api_role("receptionist")
+def api_reception_dashboard(request):
+    h = request.profile.hospital
+    today = timezone.localdate()
+    qs = Appointment.objects.filter(hospital=h, appointment_date=today).select_related("doctor", "hospital")
+    live = qs.exclude(status="Cancelled")
     return JsonResponse({
-        "ok": True,
-        "statuses": [s for s, _ in Doctor.STATUS_CHOICES],
-        "my_doctor_id": request.staff.doctor_id,
-        "doctors": [
-            {"id": d.id, "name": d.name, "department": d.department_name, "status": d.status}
-            for d in docs
-        ],
+        "status": "success", "hospital": h.name,
+        "totals": {"booked_today": live.count(), "waiting": live.filter(status="Waiting").count(),
+                   "yet_to_arrive": live.filter(status="Booked").count(),
+                   "in_consultation": live.filter(status="In Consultation").count(),
+                   "completed": live.filter(status="Completed").count(), "cancelled": qs.filter(status="Cancelled").count()},
+        "appointments": [appt_dict(a) for a in qs.order_by("slot_time", "id")],
+        "doctors": [{"id": d.id, "name": d.name, "department": d.department_name, "status": d.status} for d in h.doctors.all()],
     })
 
 
-@require_POST
-@staff_api(roles=("admin", "doctor"))
-def api_staff_doctor_status(request, pk):
-    profile = request.staff
-    data = json_body(request)
-    if data is None:
-        return err("Invalid request.")
-    status = data.get("status")
-    if status not in dict(Doctor.STATUS_CHOICES):
-        return err("Invalid status.")
-
-    doctor = Doctor.objects.filter(pk=pk, hospital=profile.hospital).first()
-    if doctor is None:
-        return err("Doctor not found.", 404)
-    if profile.role == "doctor" and profile.doctor_id != doctor.id:
-        return err("You can only change your own status.", 403)
-    doctor.status = status
-    doctor.save(update_fields=["status"])
-    return JsonResponse({"ok": True, "status": doctor.status})
+@csrf_exempt
+@api_role("receptionist", "hospital_admin")
+def api_reception_set_status(request):
+    d = body(request)
+    if d.get("status") not in ("Waiting", "Cancelled", "Booked"):
+        return err("Bad status")
+    try:
+        a = Appointment.objects.get(pk=d.get("id"), hospital=request.profile.hospital)
+    except Appointment.DoesNotExist:
+        return err("Appointment not found", 404)
+    a.status = d["status"]
+    a.save(update_fields=["status"])
+    return JsonResponse({"status": "success"})
 
 
-@require_GET
-@staff_api()
-def api_staff_sos(request):
-    reqs = AmbulanceRequest.objects.filter(
-        hospital=request.staff.hospital, status__in=("requested", "dispatched")
-    )[:30]
+@csrf_exempt
+@api_role("receptionist")
+def api_reception_walkin(request):
+    d = body(request)
+    try:
+        doc = Doctor.objects.get(pk=d.get("doctor_id"), hospital=request.profile.hospital)
+    except Doctor.DoesNotExist:
+        return err("Choose a doctor")
+    name = (d.get("patient_name") or "").strip()
+    if not name:
+        return err("Patient name required")
+    a = Appointment.objects.create(
+        token_id="WK-" + uuid.uuid4().hex[:5].upper(), hospital=doc.hospital, doctor=doc, department=doc.department_name,
+        patient_name=name, patient_age=int(d.get("patient_age") or 25), patient_phone=(d.get("patient_phone") or "0000000000"),
+        mode="instant", status="Waiting", appointment_date=timezone.localdate(), slot_time=d.get("slot") or SLOTS[1], is_fee_paid=True)
+    return JsonResponse({"status": "success", "token": a.token_id})
+
+
+# ---------------------------------------------------------------- hospital admin
+def hospital_stats(h):
+    qs = Appointment.objects.filter(hospital=h)
+    live = qs.exclude(status="Cancelled")
+    today = timezone.localdate()
+    days = last_days(7)
+    dept = {r["department"]: r["c"] for r in live.values("department").annotate(c=Count("id"))}
+    docload = list(live.filter(doctor__isnull=False).values("doctor__name").annotate(c=Count("id")).order_by("-c")[:8])
+    return {
+        "totals": {"patients_total": live.count(), "patients_today": live.filter(appointment_date=today).count(),
+                   "doctors": h.doctors.count(), "icu": h.icu_count, "beds": h.normal_beds_count, "ambulances": h.ambulance_count},
+        "trend": trend(live, days), "status": status_breakdown(qs),
+        "departments": {"labels": list(dept.keys()), "values": list(dept.values())},
+        "doctor_load": {"labels": [r["doctor__name"] for r in docload], "values": [r["c"] for r in docload]},
+    }
+
+
+@api_role("hospital_admin")
+def api_hosp_admin_dashboard(request):
+    h = request.profile.hospital
+    stats = hospital_stats(h)
+    patients = Appointment.objects.filter(hospital=h).select_related("doctor", "hospital").order_by("-appointment_date", "-id")[:200]
     return JsonResponse({
-        "ok": True,
-        "requests": [
-            {
-                "id": r.id, "status": r.status, "patient_name": r.patient_name,
-                "problem": r.problem, "problem_label": r.get_problem_display(), "vehicle_number": r.vehicle_number,
-                "phone": r.patient_phone, "latitude": r.latitude, "longitude": r.longitude,
-                "distance_km": r.distance_km, "eta_minutes": r.eta_minutes,
-                "created_at": timezone.localtime(r.created_at).strftime("%d %b %I:%M %p"),
-            }
-            for r in reqs
-        ],
+        "status": "success",
+        "hospital": {"id": h.id, "name": h.name, "location": h.location, "lat": h.latitude, "lng": h.longitude,
+                     "icu": h.icu_count, "beds": h.normal_beds_count, "ambulances": h.ambulance_count,
+                     "pharmacy": h.pharmacy_name, "phone": h.contact_number},
+        "stats": stats, "doctors": [doctor_dict(d) for d in h.doctors.select_related("login__user")],
+        "patients": [appt_dict(a) for a in patients],
+        "staff": [{"role": s.role, "username": s.user.username, "name": s.display_name, "access": s.access_enabled}
+                  for s in h.staff.exclude(role="doctor").select_related("user")],
     })
 
 
-@require_POST
-@staff_api(roles=("admin", "nurse", "receptionist"))
-def api_staff_sos_dispatch(request, pk):
-    data = json_body(request) or {}
-    vehicle = str(data.get("vehicle_number", "")).strip()
-    if not VEHICLE_RE.match(vehicle):
-        return err("Vehicle number may contain only letters, digits, spaces and hyphens (max 20).")
-    with transaction.atomic():
-        hospital = Hospital.objects.select_for_update().get(pk=request.staff.hospital_id)
-        req = AmbulanceRequest.objects.select_for_update().filter(pk=pk, hospital=hospital).first()
-        if req is None:
-            return err("Request not found.", 404)
-        if req.status != "requested":
-            return err("This request was already handled.", 409)
-        if hospital.ambulance_count <= 0:
-            return err("No ambulance available at this hospital.", 409)
-        hospital.ambulance_count -= 1
-        hospital.save(update_fields=["ambulance_count"])
-        req.status = "dispatched"
-        req.vehicle_number = vehicle
-        req.dispatched_at = timezone.now()
-        req.save(update_fields=["status", "dispatched_at", "vehicle_number"])
-    return JsonResponse({"ok": True, "status": req.status, "ambulance_count": hospital.ambulance_count})
+@csrf_exempt
+@api_role("hospital_admin")
+def api_hosp_admin_update(request):
+    d = body(request)
+    h = request.profile.hospital
+    for field, key in (("icu_count", "icu"), ("normal_beds_count", "beds"), ("ambulance_count", "ambulances")):
+        if d.get(key) not in (None, ""):
+            setattr(h, field, max(0, int(d[key])))
+    if d.get("phone"):
+        h.contact_number = d["phone"]
+    h.save()
+    return JsonResponse({"status": "success"})
 
 
-@require_POST
-@staff_api(roles=("admin", "nurse", "receptionist"))
-def api_staff_sos_complete(request, pk):
+@csrf_exempt
+@api_role("hospital_admin")
+def api_hosp_admin_add_doctor(request):
+    d = body(request)
+    h = request.profile.hospital
+    name = (d.get("name") or "").strip()
+    dept = (d.get("department") or "").strip()
+    if not name or not dept:
+        return err("Name and department are required")
+    if not name.lower().startswith("dr"):
+        name = "Dr. " + name
+    doc, u, pw = create_doctor_with_login(h, name, dept, d.get("qualification") or "MBBS", int(d.get("experience") or 3),
+                                          d.get("gender") or "Male", d.get("phone") or "9876543210", d.get("fee") or 250)
+    custom_user = (d.get("username") or "").strip()
+    custom_pw = d.get("password") or ""
+    if custom_user:
+        if User.objects.filter(username=custom_user).exists():
+            doc.delete()
+            return err("That username is already taken")
+        usr = doc.login.user
+        usr.username = custom_user
+        if custom_pw:
+            usr.set_password(custom_pw)
+        usr.save()
+        u, pw = custom_user, (custom_pw or pw)
+    return JsonResponse({"status": "success", "username": u, "password": pw, "doctor": doctor_dict(Doctor.objects.get(pk=doc.pk))})
+
+
+@csrf_exempt
+@api_role("hospital_admin")
+def api_hosp_admin_delete_doctor(request):
+    d = body(request)
+    try:
+        doc = Doctor.objects.get(pk=d.get("doctor_id"), hospital=request.profile.hospital)
+    except Doctor.DoesNotExist:
+        return err("Doctor not found", 404)
+    if doc.hospital.doctors.filter(department_name=doc.department_name).count() <= 2:
+        return err("Each department must keep at least 2 doctors. Add another doctor first.")
+    user = doc.login.user if hasattr(doc, "login") else None
+    doc.delete()
+    if user:
+        user.delete()
+    return JsonResponse({"status": "success"})
+
+
+@csrf_exempt
+@api_role("hospital_admin")
+def api_hosp_admin_doctor_access(request):
+    d = body(request)
+    try:
+        doc = Doctor.objects.get(pk=d.get("doctor_id"), hospital=request.profile.hospital)
+        prof = doc.login
+    except (Doctor.DoesNotExist, StaffProfile.DoesNotExist):
+        return err("Doctor login not found", 404)
+    prof.access_enabled = bool(d.get("grant"))
+    prof.save(update_fields=["access_enabled"])
+    if d.get("password"):
+        prof.user.set_password(d["password"])
+        prof.user.save()
+    return JsonResponse({"status": "success", "access": prof.access_enabled})
+
+
+# ---------------------------------------------------------------- super admin
+@api_role("super_admin")
+def api_super_dashboard(request):
+    today = timezone.localdate()
+    live = Appointment.objects.exclude(status="Cancelled")
+    per_h = {r["hospital_id"]: r for r in live.values("hospital_id").annotate(
+        total=Count("id"), today=Count("id", filter=Q(appointment_date=today)))}
+    admins = {s.hospital_id: s.user.username for s in StaffProfile.objects.filter(role="hospital_admin").select_related("user")}
+    hospitals = []
+    for h in Hospital.objects.annotate(doc_count=Count("doctors")):
+        r = per_h.get(h.id, {})
+        hospitals.append({"id": h.id, "name": h.name, "location": h.location, "lat": h.latitude, "lng": h.longitude,
+                          "icu": h.icu_count, "beds": h.normal_beds_count, "ambulances": h.ambulance_count,
+                          "doctors": h.doc_count, "patients_total": r.get("total", 0), "patients_today": r.get("today", 0),
+                          "admin": admins.get(h.id, "-"), "phone": h.contact_number})
+    top = sorted(hospitals, key=lambda x: -x["patients_total"])[:10]
+    dept = {r["department"]: r["c"] for r in live.values("department").annotate(c=Count("id"))}
+    return JsonResponse({
+        "status": "success",
+        "totals": {"hospitals": len(hospitals), "doctors": Doctor.objects.count(), "patients_total": live.count(),
+                   "patients_today": live.filter(appointment_date=today).count(),
+                   "icu": sum(h["icu"] for h in hospitals), "beds": sum(h["beds"] for h in hospitals),
+                   "staff_logins": StaffProfile.objects.count()},
+        "hospitals": hospitals,
+        "charts": {"trend": trend(live, last_days(7)), "status": status_breakdown(Appointment.objects.all()),
+                   "top_hospitals": {"labels": [h["name"][:28] for h in top], "values": [h["patients_total"] for h in top]},
+                   "departments": {"labels": list(dept.keys()), "values": list(dept.values())},
+                   "icu_by_hospital": {"labels": [h["name"][:24] for h in sorted(hospitals, key=lambda x: -x["icu"])[:10]],
+                                       "values": [h["icu"] for h in sorted(hospitals, key=lambda x: -x["icu"])[:10]]}},
+    })
+
+
+@api_role("super_admin")
+def api_super_hospital_detail(request, hid):
+    try:
+        h = Hospital.objects.get(pk=hid)
+    except Hospital.DoesNotExist:
+        return err("Not found", 404)
+    return JsonResponse({"status": "success", "name": h.name, "stats": hospital_stats(h),
+                         "doctors": [doctor_dict(d) for d in h.doctors.select_related("login__user")]})
+
+
+@csrf_exempt
+@api_role("super_admin")
+def api_super_add_hospital(request):
+    d = body(request)
+    name = (d.get("name") or "").strip()
+    if not name:
+        return err("Hospital name required")
+    if Hospital.objects.filter(name__iexact=name).exists():
+        return err("A hospital with this name already exists")
+    try:
+        lat = float(d.get("lat") or 8.7139)
+        lng = float(d.get("lng") or 77.7567)
+    except ValueError:
+        return err("Bad coordinates")
     with transaction.atomic():
-        hospital = Hospital.objects.select_for_update().get(pk=request.staff.hospital_id)
-        req = AmbulanceRequest.objects.select_for_update().filter(pk=pk, hospital=hospital).first()
-        if req is None:
-            return err("Request not found.", 404)
-        if req.status != "dispatched":
-            return err("Only dispatched requests can be completed.", 409)
-        hospital.ambulance_count += 1
-        hospital.save(update_fields=["ambulance_count"])
-        req.status = "completed"
-        req.save(update_fields=["status"])
-    return JsonResponse({"ok": True, "status": req.status, "ambulance_count": hospital.ambulance_count})
+        h = Hospital.objects.create(name=name, location=(d.get("location") or "Tirunelveli"), latitude=lat, longitude=lng,
+                                    icu_count=int(d.get("icu") or 10), normal_beds_count=int(d.get("beds") or 50),
+                                    ambulance_count=int(d.get("ambulances") or 2), contact_number=d.get("phone") or "108")
+        creds = populate_hospital(h)
+        admin_user = (d.get("admin_username") or "").strip()
+        admin_pw = d.get("admin_password") or ""
+        if admin_user:
+            if User.objects.filter(username=admin_user).exists():
+                transaction.set_rollback(True)
+                return err("Admin username already taken")
+            u = h.staff.get(role="hospital_admin").user
+            u.username = admin_user
+            if admin_pw:
+                u.set_password(admin_pw)
+            u.save()
+            creds[0] = ("Hospital Admin", h.name, "", admin_user, admin_pw or creds[0][4])
+    return JsonResponse({"status": "success", "id": h.id, "logins": [
+        {"role": c[0], "person": c[2], "username": c[3], "password": c[4]} for c in creds[:3]]})
+
+
+@csrf_exempt
+@api_role("super_admin")
+def api_super_remove_hospital(request):
+    d = body(request)
+    try:
+        h = Hospital.objects.get(pk=d.get("hospital_id"))
+    except Hospital.DoesNotExist:
+        return err("Hospital not found", 404)
+    User.objects.filter(staff__hospital=h).delete()
+    h.delete()
+    return JsonResponse({"status": "success"})
+
+
+@csrf_exempt
+@api_role("super_admin")
+def api_super_reset_admin(request):
+    d = body(request)
+    try:
+        prof = StaffProfile.objects.get(hospital_id=d.get("hospital_id"), role="hospital_admin")
+    except StaffProfile.DoesNotExist:
+        return err("Admin not found", 404)
+    if len(d.get("password") or "") < 6:
+        return err("Password must be at least 6 characters")
+    prof.user.set_password(d["password"])
+    prof.user.save()
+    return JsonResponse({"status": "success", "username": prof.user.username})

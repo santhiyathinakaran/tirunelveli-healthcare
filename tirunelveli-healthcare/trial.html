@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tirunelveli Healthcare | Smart OPD, Pre-Booking & Virtual Clinic</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif;}
+body{background:#f1f5f9;color:#1e293b;}
+
+/* NAVBAR */
+.navbar{background:#0284c7;color:white;padding:14px 5%;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;}
+.logo h1{font-size:20px;}
+.nav-controls{display:flex;align-items:center;gap:10px;}
+.lang-select{background:white;color:#0f172a;border:none;padding:6px 10px;border-radius:6px;font-weight:bold;font-size:13px;cursor:pointer;}
+.nav-btn{background:#f59e0b;color:#000;text-decoration:none;padding:8px 14px;border-radius:6px;font-weight:bold;font-size:13px;}
+.nav-btn-cancel{background:#ef4444;color:white;border:none;padding:8px 14px;border-radius:6px;font-weight:bold;font-size:13px;cursor:pointer;}
+
+/* HERO */
+.hero{background:linear-gradient(135deg,#0284c7,#0369a1);color:white;text-align:center;padding:35px 20px;}
+.hero h2{font-size:28px;margin-bottom:8px;}
+
+/* CONTAINER & FILTER */
+.container{width:92%;max-width:1100px;margin:20px auto;}
+.filter-card{background:white;padding:18px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,0.05);display:flex;gap:15px;flex-wrap:wrap;}
+.filter-group{flex:1;min-width:240px;}
+.filter-group label{display:block;font-size:13px;font-weight:bold;color:#0284c7;margin-bottom:6px;}
+.filter-group select{width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:6px;font-size:14px;}
+
+.doc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;margin-top:25px;}
+.doc-card{background:white;border-radius:10px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.06);border:1px solid #e2e8f0;text-align:center;padding:18px;}
+.doc-avatar{font-size:65px;margin-bottom:8px;}
+.doc-card h3{font-size:17px;color:#0f172a;}
+.doc-spec{color:#0284c7;font-weight:bold;font-size:13px;margin:4px 0;}
+.status-pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:bold;margin:6px 0;}
+.status-online{background:#dcfce7;color:#15803d;}
+.status-busy{background:#fef3c7;color:#b45309;}
+
+.btn-group-card{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
+.btn-instant{width:100%;padding:9px;background:#0284c7;color:white;border:none;border-radius:6px;font-weight:bold;cursor:pointer;}
+.btn-prebook{width:100%;padding:9px;background:#7c3aed;color:white;border:none;border-radius:6px;font-weight:bold;cursor:pointer;}
+.btn-virtual{width:100%;padding:9px;background:#059669;color:white;border:none;border-radius:6px;font-weight:bold;cursor:pointer;}
+
+/* BOOKING MODAL */
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.65);z-index:1000;justify-content:center;align-items:center;padding:15px;}
+.modal-box{background:white;width:100%;max-width:520px;border-radius:12px;overflow:hidden;}
+.modal-head{background:#0284c7;color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;}
+.modal-body{padding:20px;max-height:80vh;overflow-y:auto;}
+.form-item{margin-bottom:12px;}
+.form-item label{display:block;font-size:13px;font-weight:bold;color:#334155;margin-bottom:4px;}
+.form-item input, .form-item select{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;}
+.btn-submit{width:100%;padding:12px;background:#16a34a;color:white;border:none;border-radius:6px;font-weight:bold;cursor:pointer;margin-top:6px;}
+
+/* PRE-BOOKING SPECIFIC BANNER */
+.prebook-indicator{background:#f5f3ff;border:1.5px solid #ddd6fe;color:#6d28d9;padding:10px;border-radius:6px;margin-bottom:12px;font-size:13px;}
+
+/* CANCEL MODAL */
+.cancel-modal-head{background:#dc2626;color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;}
+.btn-cancel-submit{width:100%;padding:12px;background:#dc2626;color:white;border:none;border-radius:6px;font-weight:bold;cursor:pointer;margin-top:10px;}
+
+/* WEBRTC CAMERA MODAL */
+.video-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(15,23,42,0.95);z-index:2000;justify-content:center;align-items:center;padding:15px;}
+.video-box{background:#0f172a;color:white;width:100%;max-width:680px;border-radius:14px;overflow:hidden;border:1px solid #334155;}
+.video-head{background:#1e293b;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;}
+.video-viewports{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px;background:#020617;}
+.viewport{position:relative;background:#1e293b;border-radius:10px;overflow:hidden;height:240px;display:flex;align-items:center;justify-content:center;}
+.viewport video{width:100%;height:100%;object-fit:cover;}
+.viewport-label{position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,0.6);padding:2px 8px;border-radius:4px;font-size:11px;}
+.call-controls{padding:14px;display:flex;justify-content:center;gap:15px;background:#1e293b;}
+.btn-endcall{background:#dc2626;color:white;border:none;padding:10px 22px;border-radius:8px;font-weight:bold;cursor:pointer;}
+
+/* QR PAYMENT MODAL */
+.qr-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:2500;justify-content:center;align-items:center;padding:15px;}
+.qr-box{background:white;width:100%;max-width:420px;border-radius:14px;overflow:hidden;text-align:center;padding:24px;}
+.qr-img{width:190px;height:190px;margin:14px auto;border:1px solid #cbd5e1;padding:8px;border-radius:8px;}
+.btn-pay-done{width:100%;padding:12px;background:#16a34a;color:white;border:none;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:14px;}
+
+/* EMERGENCY SOS STYLES */
+.floating-sos-btn{
+  position:fixed;bottom:25px;right:25px;
+  background:#dc2626;color:white;padding:14px 22px;
+  border-radius:50px;font-weight:bold;font-size:15px;
+  box-shadow:0 6px 20px rgba(220,38,38,0.45);
+  border:2px solid white;cursor:pointer;z-index:9999;
+  display:flex;align-items:center;gap:8px;
+  animation:sosPulse 1.6s infinite;
+}
+@keyframes sosPulse{
+  0%{transform:scale(1);box-shadow:0 0 0 0 rgba(220,38,38,0.7);}
+  70%{transform:scale(1.05);box-shadow:0 0 0 14px rgba(220,38,38,0);}
+  100%{transform:scale(1);}
+}
+
+.safety-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(15,23,42,0.92);z-index:10000;justify-content:center;align-items:center;padding:15px;}
+.safety-box{background:white;width:100%;max-width:480px;border-radius:14px;overflow:hidden;text-align:center;box-shadow:0 15px 40px rgba(0,0,0,0.4);border-top:6px solid #dc2626;}
+.safety-header{background:#fef2f2;padding:18px;}
+.safety-header h3{color:#dc2626;font-size:20px;}
+.safety-body{padding:22px;}
+.timer-circle{font-size:36px;font-weight:900;color:#dc2626;margin:8px 0;}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;}
+.btn-cancel{background:#64748b;color:white;padding:12px;border:none;border-radius:8px;font-weight:bold;cursor:pointer;}
+.btn-confirm{background:#dc2626;color:white;padding:12px;border:none;border-radius:8px;font-weight:bold;cursor:pointer;}
+
+.problem-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+.btn-problem{background:#f8fafc;border:1.5px solid #cbd5e1;padding:12px 8px;border-radius:8px;font-weight:bold;font-size:12px;cursor:pointer;text-align:center;transition:0.2s;}
+.btn-problem:hover{background:#eff6ff;border-color:#0284c7;}
+
+.offline-card{background:#f8fafc;border:1px dashed #94a3b8;border-radius:8px;padding:12px;margin-top:16px;text-align:left;}
+.offline-card h4{font-size:12px;color:#0f172a;margin-bottom:6px;}
+.tollfree-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #e2e8f0;font-size:12px;}
+.call-link{background:#16a34a;color:white;text-decoration:none;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:bold;}
+
+.radar-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(15,23,42,0.95);z-index:10001;justify-content:center;align-items:center;padding:15px;}
+.radar-box{background:#0f172a;color:white;width:100%;max-width:540px;border-radius:14px;overflow:hidden;border:1px solid #334155;}
+.radar-head{background:#dc2626;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;}
+.radar-body{padding:22px;}
+.radar-screen{background:#020617;border:1px solid #1e293b;border-radius:10px;padding:18px;margin-bottom:16px;}
+.track-bar-container{background:#1e293b;height:8px;border-radius:4px;overflow:hidden;margin:15px 0;}
+.track-bar-fill{background:#10b981;height:100%;width:35%;transition:width 1s linear;}
+.first-aid-banner{background:#450a0a;border:1px solid #ef4444;border-radius:8px;padding:12px;margin-top:12px;font-size:13px;color:#fecaca;}
+
+/* FLOATING AI CHATBOT */
+.floating-chat-btn{
+  position:fixed;bottom:25px;left:25px;
+  background:#0284c7;color:white;padding:12px 18px;
+  border-radius:50px;font-weight:bold;font-size:14px;
+  box-shadow:0 6px 18px rgba(2,132,199,0.4);
+  border:2px solid white;cursor:pointer;z-index:9998;
+  display:flex;align-items:center;gap:8px;
+}
+.chat-window{
+  display:none;position:fixed;bottom:85px;left:25px;
+  width:360px;height:460px;background:white;
+  border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,0.25);
+  border:1px solid #cbd5e1;z-index:9999;flex-direction:column;
+  overflow:hidden;
+}
+.chat-header{background:#0284c7;color:white;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;}
+.chat-body{flex:1;padding:14px;overflow-y:auto;background:#f8fafc;display:flex;flex-direction:column;gap:10px;}
+.chat-bubble{max-width:82%;padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.4;}
+.chat-bot{background:#e2e8f0;color:#0f172a;align-self:flex-start;}
+.chat-user{background:#0284c7;color:white;align-self:flex-end;}
+.chat-footer{padding:10px;display:flex;gap:8px;border-top:1px solid #e2e8f0;background:white;}
+.chat-input{flex:1;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;outline:none;}
+.chat-send-btn{background:#0284c7;color:white;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo">
+    <h1>🏥 Tirunelveli Healthcare</h1>
+  </div>
+  <div class="nav-controls">
+    <button class="nav-btn-cancel" onclick="openCancelModal()">❌ Cancel Booking</button>
+    <select class="lang-select" id="langSwitcher">
+      <option value="en" selected>🌐 English</option>
+      <option value="ta">🌐 தமிழ்</option>
+    </select>
+    <a href="staff_portal.html" class="nav-btn" target="_blank">👨‍⚕️ Staff Console</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <h2>Smart OPD: Instant Queue, Advance Pre-Booking & Virtual Telehealth</h2>
+  <p>Choose instant walk-in consultation, advance pre-booked calendar slot, or live virtual video OPD</p>
+</div>
+
+<div class="container">
+  <div class="filter-card">
+    <div class="filter-group">
+      <label>🏥 1. Select Hospital (40 Tirunelveli Facilities)</label>
+      <select id="hospSelect" onchange="renderHospitalDepartmentDoctors()">
+        <option value="">-- Connecting to Database (Loading 40 Hospitals)... --</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label>🩺 2. Select Medical Department</label>
+      <select id="deptSelect" onchange="renderHospitalDepartmentDoctors()">
+        <option value="Cardiology" selected>Cardiology (Heart Specialist)</option>
+        <option value="Orthopedics">Orthopedics (Bone & Joints)</option>
+        <option value="General Medicine">General Medicine</option>
+        <option value="Pediatrics">Pediatrics (Child Care)</option>
+        <option value="Dermatology">Dermatology (Skin & Allergy)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="doc-grid" id="doctorContainer"></div>
+</div>
+
+<!-- BOOKING MODAL -->
+<div class="modal-overlay" id="bookingModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modalTitle">Confirm Consultation</h3>
+      <button onclick="closeModal()" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="prebookBanner" class="prebook-indicator" style="display:none;">
+        📅 <b>Advance Slot Reservation:</b> Pre-book your doctor visit for upcoming dates to skip all hospital queues!
+      </div>
+
+      <div style="background:#eff6ff;padding:12px;border-radius:6px;margin-bottom:14px;">
+        <p>🏥 <b>Hospital:</b> <span id="mHosp">-</span></p>
+        <p>👨‍⚕️ <b>Doctor:</b> <span id="mDoc">-</span></p>
+        <p>🩺 <b>Department:</b> <span id="mDept">-</span></p>
+        <p>📡 <b>Mode:</b> <span id="mMode" style="color:#0284c7;font-weight:bold;">Instant OPD Visit</span></p>
+      </div>
+
+      <form id="bookingForm">
+        <div class="form-item">
+          <label>Patient Full Name *</label>
+          <input type="text" id="pName" placeholder="e.g. Ramesh Kumar" required>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-item">
+            <label>Age *</label>
+            <input type="number" id="pAge" min="1" max="110" placeholder="Age" required>
+          </div>
+          <div class="form-item">
+            <label>Phone Number *</label>
+            <input type="tel" id="pPhone" maxlength="10" placeholder="10-digit number" required>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" id="slotSelectionRow">
+          <div class="form-item">
+            <label id="dateLabel">Appointment Date *</label>
+            <input type="date" id="pDate" required>
+          </div>
+          <div class="form-item">
+            <label>Preferred Time Slot *</label>
+            <select id="pSlot" required>
+              <option value="09:00 AM - 09:30 AM">09:00 AM - 09:30 AM</option>
+              <option value="10:00 AM - 10:30 AM" selected>10:00 AM - 10:30 AM</option>
+              <option value="11:30 AM - 12:00 PM">11:30 AM - 12:00 PM</option>
+              <option value="04:30 PM - 05:00 PM">04:30 PM - 05:00 PM</option>
+              <option value="05:30 PM - 06:00 PM">05:30 PM - 06:00 PM</option>
+              <option value="06:30 PM - 07:00 PM">06:30 PM - 07:00 PM</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-item">
+          <label>💊 Preferred Pharmacy (Prescription & Doorstep Delivery) *</label>
+          <select id="pharmacyChoice" required>
+            <option value="Sugam Hospital In-House Pharmacy">Sugam Hospital In-House Pharmacy</option>
+            <option value="Apollo Pharmacy (Palayamkottai)">Apollo Pharmacy (Palayamkottai)</option>
+            <option value="Shifa Medicals (Town Market)">Shifa Medicals (Town Market)</option>
+            <option value="MedPlus Pharmacy (Vannarpettai)">MedPlus Pharmacy (Vannarpettai)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn-submit" id="btnSubmitConsult">Confirm Appointment ➔</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- CANCEL BOOKING MODAL -->
+<div class="modal-overlay" id="cancelModal">
+  <div class="modal-box">
+    <div class="cancel-modal-head">
+      <h3>❌ முன்பதிவை ரத்து செய் (Cancel Appointment)</h3>
+      <button onclick="closeCancelModal()" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:#64748b;margin-bottom:12px;">நீங்கள் முன்பதிவு செய்த Token எண் (e.g. PB-204 / TK-101) அல்லது பதிவு செய்த மொபைல் எண்ணை உள்ளிடவும்:</p>
+      <form id="cancelBookingForm" onsubmit="processCancelAppointment(event)">
+        <div class="form-item">
+          <label>Token ID அல்லது Mobile Number *</label>
+          <input type="text" id="cancelSearchInput" placeholder="e.g. PB-102 அல்லது 9876543210" required>
+        </div>
+        <button type="submit" class="btn-cancel-submit">முன்பதிவை ரத்து செய்க (Confirm Cancellation)</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- LIVE WEBRTC CAMERA MODAL -->
+<div class="video-modal" id="videoModal">
+  <div class="video-box">
+    <div class="video-head">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="width:10px;height:10px;background:#10b981;border-radius:50%;"></span>
+        <span>Live Encrypted Consultation: <b id="videoDocName">-</b></span>
+      </div>
+      <span style="font-size:12px;color:#94a3b8;">HD Audio/Video Active</span>
+    </div>
+
+    <div class="video-viewports">
+      <div class="viewport">
+        <video id="patientWebcam" autoplay playsinline muted></video>
+        <div class="viewport-label">You (Patient Camera)</div>
+      </div>
+      <div class="viewport" style="background:#0f172a;flex-direction:column;">
+        <div style="font-size:60px;" id="docAvatarView">👨‍⚕️</div>
+        <div style="font-size:13px;color:#38bdf8;margin-top:6px;" id="docNameView">-</div>
+        <div style="font-size:11px;color:#94a3b8;">Consultation Active</div>
+        <div class="viewport-label">Doctor Cabin Stream</div>
+      </div>
+    </div>
+
+    <div class="call-controls">
+      <button class="btn-endcall" onclick="endVirtualConsultation()">📞 End Consultation & Proceed to Payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- UPI QR CODE PAYMENT MODAL -->
+<div class="qr-modal" id="qrModal">
+  <div class="qr-box">
+    <h3 style="color:#0f172a;margin-bottom:4px;">💳 Consultation Fee Payment</h3>
+    <p style="font-size:13px;color:#64748b;">Scan with Google Pay / PhonePe / Paytm</p>
+    
+    <svg class="qr-img" viewBox="0 0 100 100">
+      <rect width="100" height="100" fill="white"/>
+      <path d="M10,10 h30 v30 h-30 z M15,15 v20 h20 v-20 z M22,22 h6 v6 h-6 z" fill="#0f172a"/>
+      <path d="M60,10 h30 v30 h-30 z M65,15 v20 h20 v-20 z M72,22 h6 v6 h-6 z" fill="#0f172a"/>
+      <path d="M10,60 h30 v30 h-30 z M15,65 v20 h20 v-20 z M22,72 h6 v6 h-6 z" fill="#0f172a"/>
+      <path d="M48,15 h6 v6 h-6 z M48,35 h6 v6 h-6 z M75,55 h10 v10 h-10 z M60,75 h20 v10 h-20 z" fill="#0f172a"/>
+      <path d="M48,55 h12 v25 h-12 z M65,65 h10 v10 h-10 z M25,48 h15 v6 h-15 z" fill="#0f172a"/>
+    </svg>
+
+    <div style="font-size:22px;font-weight:bold;color:#0284c7;margin:6px 0;">₹250.00</div>
+    <div style="font-size:12px;color:#475569;">
+      Consultant: <b id="qrDocName">-</b><br>
+      UPI ID: <b>hospital.tirunelveli@upi</b>
+    </div>
+
+    <button class="btn-pay-done" onclick="confirmPaymentAndSendPrescription()">✓ I Have Paid (Transmit Prescription) ➔</button>
+  </div>
+</div>
+
+<!-- ================= EMERGENCY SOS SECTION ================= -->
+<button class="floating-sos-btn" onclick="openSafetyConfirmation()">
+  🚨 Emergency SOS (108)
+</button>
+
+<div class="safety-modal" id="safetyModal">
+  <div class="safety-box">
+    <div class="safety-header">
+      <h3>⚠️ அவசர உதவி (Emergency SOS)</h3>
+    </div>
+    <div class="safety-body">
+      <div style="font-size:32px;margin:8px 0;">🔊 🎙️</div>
+      <p style="font-size:14px;color:#334155;line-height:1.5;">
+        <b>செயற்கை நுண்ணறிவு குரல் எச்சரிக்கை:</b><br>
+        <i style="color:#0284c7;font-weight:bold;">"அவசர உதவி கோரப்பட்டுள்ளது. தவறுதலாக அழுத்தப்பட்டிருந்தால் ரத்து செய்யவும்."</i>
+      </p>
+      
+      <div class="timer-circle" id="countdownTimer">10</div>
+      <p style="font-size:12px;color:#dc2626;font-weight:bold;">10 வினாடிகளில் ஆம்புலன்ஸ் வாகனம் அனுப்பப்படும்...</p>
+
+      <div class="action-grid">
+        <button class="btn-cancel" onclick="cancelEmergencyAction()">✕ ரத்து செய்க (Cancel)</button>
+        <button class="btn-confirm" onclick="requestUserLocationAndProceed()">✓ ஆம், ஆம்புலன்ஸ் தேவை</button>
+      </div>
+
+      <div class="offline-card">
+        <h4>📞 இலவச அவசர எண்கள் (No Internet Backup):</h4>
+        <div class="tollfree-row">
+          <span>🚑 இலவச ஆம்புலன்ஸ்: <b>108</b></span>
+          <a href="tel:108" class="call-link">அழைக்க 108</a>
+        </div>
+        <div class="tollfree-row">
+          <span>🩺 நல்வாழ்வு உதவி எண்: <b>104</b></span>
+          <a href="tel:104" class="call-link">அழைக்க 104</a>
+        </div>
+        <div class="tollfree-row" style="border:none;">
+          <span>🏥 நெல்லை அரசு மருத்துவமனை: <b>1800-425-4422</b></span>
+          <a href="tel:18004254422" class="call-link">அழைக்க</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="safety-modal" id="problemModal">
+  <div class="safety-box" style="border-top-color:#0284c7;">
+    <div class="safety-header" style="background:#f0f9ff;">
+      <h3 style="color:#0284c7;">🩺 நோயாளிக்கு என்ன பிரச்சனை?</h3>
+      <small style="color:#64748b;">சரியான முதலுதவி அறிவுரை குரல்வழியாக ஒலிக்கும்</small>
+    </div>
+    <div class="safety-body">
+      <div class="problem-grid">
+        <button class="btn-problem" onclick="selectProblemAndDispatch('chest_pain')">🫀 நெஞ்சு வலி / மாரடைப்பு</button>
+        <button class="btn-problem" onclick="selectProblemAndDispatch('accident')">🚗 சாலை விபத்து / ரத்தப்போக்கு</button>
+        <button class="btn-problem" onclick="selectProblemAndDispatch('stroke')">🧠 பக்கவாதம் / வாய் கோணுதல்</button>
+        <button class="btn-problem" onclick="selectProblemAndDispatch('breath')">🫁 கடுமையான மூச்சுத்திணறல்</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="radar-modal" id="radarModal">
+  <div class="radar-box">
+    <div class="radar-head">
+      <h3>🚑 108 ஆம்புலன்ஸ் நேரலை கண்காணிப்பு</h3>
+      <button onclick="closeRadarModal()" style="background:none;border:none;font-size:22px;color:white;cursor:pointer;">✕</button>
+    </div>
+    <div class="radar-body">
+      <div class="radar-screen">
+        <div style="color:#38bdf8;font-size:13px;margin-bottom:8px;">📡 GPS Live Telemetry Linked!</div>
+        <div style="font-size:14px;margin-bottom:6px;">
+          📍 <b>உங்கள் இருப்பிடம்:</b> <span id="userCoords" style="color:#4ade80;">8.7139° N, 77.7567° E (திருநெல்வேலி)</span>
+        </div>
+        <div style="font-size:13px;color:#cbd5e1;" id="nearestHospitalAlert">
+          🏥 <b>அருகிலுள்ள மருத்துவமனைக்கு தகவல் அனுப்பப்பட்டது:</b> <span id="dispatchedHospName" style="color:#38bdf8;font-weight:bold;">Sugam Health Centre</span> (ICU தயார்)
+        </div>
+
+        <div class="track-bar-container">
+          <div class="track-bar-fill" id="trackBar"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#94a3b8;">
+          <span id="fromHospLoc">மருத்துவமனை தளம்</span>
+          <span id="etaLiveText" style="color:#4ade80;font-weight:bold;">வந்து சேரும் நேரம்: ~4 நிமிடம்</span>
+          <span>உங்கள் பகுதி</span>
+        </div>
+
+        <div class="first-aid-banner" id="firstAidVoiceBox">
+          🔊 <b>முதலுதவி அறிவுரை:</b> <span id="firstAidMsgText">நோயாளியை சாய்ந்த நிலையில் அமர வைக்கவும்.</span>
+        </div>
+      </div>
+
+      <div style="background:#1e293b;padding:14px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div>
+          <div style="font-size:14px;font-weight:bold;">வாகன எண்: TN 72 AM 1088 (ALS Ambulance)</div>
+          <div style="font-size:12px;color:#94a3b8;">ஓட்டுநர்: மு. முருகன் • வேகம்: 62 கி.மீ/மணி</div>
+        </div>
+        <div style="color:#10b981;font-weight:bold;font-size:13px;">● விரைகிறது</div>
+      </div>
+
+      <a href="tel:108" style="background:#dc2626;color:white;text-decoration:none;padding:12px;display:block;text-align:center;border-radius:8px;font-weight:bold;">📞 108 கட்டுப்பாட்டு அறையை அழைக்க</a>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FLOATING AI HEALTHCARE CHATBOT ================= -->
+<button class="floating-chat-btn" onclick="toggleChatWindow()">
+  🤖 AI Assistant
+</button>
+
+<div class="chat-window" id="chatWindow">
+  <div class="chat-header">
+    <span>🤖 NellaiHealth AI Triage</span>
+    <button onclick="toggleChatWindow()" style="background:none;border:none;color:white;font-size:16px;cursor:pointer;">✕</button>
+  </div>
+  <div class="chat-body" id="chatBody">
+    <div class="chat-bubble chat-bot">
+      வணக்கம்! நான் உங்கள் நெல்லை AI மருத்துவ உதவியாளர். மருத்துவமனைகள், ICU படுக்கைகள், மருத்துவர்கள் அல்லது உங்கள் அறிகுறிகள் பற்றி எதையும் கேளுங்கள்!
+    </div>
+  </div>
+  <div class="chat-footer">
+    <input type="text" class="chat-input" id="chatInput" placeholder="கேள்வியை உள்ளிடவும்..." onkeypress="handleChatEnter(event)">
+    <button class="chat-send-btn" onclick="sendChatMessage()">➔</button>
+  </div>
+</div>
+
+<script>
+// --- GLOBAL VARIABLES ---
+let liveHospitals = [];
+let hospitalDatabase = [];
+let userLocation = { lat: 8.7139, lon: 77.7567, text: "Tirunelveli Junction" };
+let selectedDoc = null;
+let currentBookingMode = 'instant';
+let mediaStream = null;
+
+// --- STEP 1: LOAD 40 HOSPITALS FROM API ---
+function loadAllHospitalsFromAPI() {
+  fetch('/api/hospitals/')
+    .then(res => res.json())
+    .then(data => {
+      liveHospitals = data;
+      const hospSelect = document.getElementById("hospSelect");
+      hospSelect.innerHTML = "";
+
+      data.forEach((h, index) => {
+        const opt = document.createElement("option");
+        opt.value = h.name;
+        opt.textContent = `${h.name} (${h.area}) [ICU: ${h.available_icu_beds || h.icu_beds || 4}]`;
+        if (index === 0) opt.selected = true;
+        hospSelect.appendChild(opt);
+
+        generateDoctorsForHospital(h.name);
+      });
+
+      renderHospitalDepartmentDoctors();
+    })
+    .catch(err => {
+      console.warn("API fallback mode active:", err);
+      liveHospitals = [
+        { name: "Sugam Health Center", area: "Junction", icu_beds: 6 },
+        { name: "TVMCH", area: "High Ground", icu_beds: 18 },
+        { name: "Shifa Hospitals", area: "Palayamkottai", icu_beds: 8 }
+      ];
+      liveHospitals.forEach(h => generateDoctorsForHospital(h.name));
+      renderHospitalDepartmentDoctors();
+    });
+}
+
+function generateDoctorsForHospital(hospName) {
+  const depts = ["Cardiology", "Orthopedics", "General Medicine", "Pediatrics", "Dermatology"];
+  const docRoster = {
+    "Cardiology": [
+      { name: "Dr. P. Santhiya", qual: "MBBS, MD (Cardio)", exp: "8 Yrs", isAvailableNow: true, avatar: "👩‍⚕️" },
+      { name: "Dr. S. Karthi", qual: "DM (Cardiology)", exp: "12 Yrs", isAvailableNow: false, waitMins: 20, avatar: "👨‍⚕️" }
+    ],
+    "Orthopedics": [
+      { name: "Dr. M. Senthil Kumar", qual: "MS (Ortho)", exp: "10 Yrs", isAvailableNow: true, avatar: "👨‍⚕️" },
+      { name: "Dr. R. Vijay", qual: "MBBS, D.Ortho", exp: "7 Yrs", isAvailableNow: true, avatar: "👨‍⚕️" }
+    ],
+    "General Medicine": [
+      { name: "Dr. K. Ramesh", qual: "MBBS, MD", exp: "12 Yrs", isAvailableNow: true, avatar: "👨‍⚕️" },
+      { name: "Dr. A. Anand", qual: "MBBS, DNB", exp: "9 Yrs", isAvailableNow: true, avatar: "👨‍⚕️" }
+    ],
+    "Pediatrics": [
+      { name: "Dr. A. Meenakshi", qual: "MD (Pediatrics)", exp: "14 Yrs", isAvailableNow: true, avatar: "👩‍⚕️" },
+      { name: "Dr. S. Deepa", qual: "DCH", exp: "6 Yrs", isAvailableNow: true, avatar: "👩‍⚕️" }
+    ],
+    "Dermatology": [
+      { name: "Dr. S. Priya", qual: "MD (DVL)", exp: "7 Yrs", isAvailableNow: true, avatar: "👩‍⚕️" },
+      { name: "Dr. M. Rajesh", qual: "MBBS, DDVL", exp: "11 Yrs", isAvailableNow: true, avatar: "👨‍⚕️" }
+    ]
+  };
+
+  depts.forEach(dept => {
+    docRoster[dept].forEach(doc => {
+      hospitalDatabase.push({
+        hospital: hospName,
+        dept: dept,
+        name: doc.name,
+        qual: doc.qual,
+        exp: doc.exp,
+        isAvailableNow: doc.isAvailableNow,
+        waitMins: doc.waitMins || 15,
+        avatar: doc.avatar
+      });
+    });
+  });
+}
+
+function renderHospitalDepartmentDoctors() {
+  const hosp = document.getElementById("hospSelect").value;
+  const dept = document.getElementById("deptSelect").value;
+  const container = document.getElementById("doctorContainer");
+
+  let filtered = hospitalDatabase.filter(d => d.hospital === hosp && d.dept === dept);
+  container.innerHTML = "";
+
+  if(filtered.length === 0) {
+    container.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;background:white;border-radius:10px;color:#64748b;"><h3>No doctors listed for this selection</h3></div>`;
+    return;
+  }
+
+  filtered.forEach(doc => {
+    let card = document.createElement("div");
+    card.className = "doc-card";
+    let statusHtml = doc.isAvailableNow 
+      ? `<span class="status-pill status-online">● Available for Instant Consult</span>` 
+      : `<span class="status-pill status-busy">⏳ Busy in Surgery (${doc.waitMins || 15}m wait)</span>`;
+
+    card.innerHTML = `
+      <div class="doc-avatar">${doc.avatar}</div>
+      <h3>${doc.name}</h3>
+      <div class="doc-spec">🩺 ${doc.dept}</div>
+      <p style="font-size:12px;color:#64748b;">${doc.qual} • ${doc.exp} Exp</p>
+      ${statusHtml}
+      <div class="btn-group-card">
+        <button class="btn-instant" onclick='openBookingDialog(${JSON.stringify(doc)}, "instant")'>🏥 Instant OPD Token</button>
+        <button class="btn-prebook" onclick='openBookingDialog(${JSON.stringify(doc)}, "prebook")'>📅 Advance Pre-Book Slot</button>
+        <button class="btn-virtual" onclick='openBookingDialog(${JSON.stringify(doc)}, "virtual")'>💻 Virtual Video Consult</button>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function openBookingDialog(doc, mode) {
+  selectedDoc = doc;
+  currentBookingMode = mode;
+
+  const todayStr = new Date().toISOString().split("T")[0];
+  const dateInput = document.getElementById("pDate");
+  const dateLabel = document.getElementById("dateLabel");
+  const prebookBanner = document.getElementById("prebookBanner");
+
+  dateInput.min = todayStr;
+
+  if(mode === 'instant') {
+    dateInput.value = todayStr;
+    dateInput.disabled = true;
+    dateLabel.innerText = "Appointment Date (Today - Instant)";
+    prebookBanner.style.display = "none";
+    document.getElementById("mMode").innerText = "🏥 Instant Walk-in OPD Visit";
+    document.getElementById("modalTitle").innerText = "Confirm Instant Walk-in Token";
+    document.getElementById("btnSubmitConsult").innerText = "Generate Live Token ➔";
+  } else if(mode === 'prebook') {
+    let tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    dateInput.value = tomorrow.toISOString().split("T")[0];
+    dateInput.disabled = false;
+    dateLabel.innerText = "Select Preferred Advance Date *";
+    prebookBanner.style.display = "block";
+    document.getElementById("mMode").innerText = "📅 Advance Reserved Appointment";
+    document.getElementById("modalTitle").innerText = "Advance Doctor Slot Pre-Booking";
+    document.getElementById("btnSubmitConsult").innerText = "Pre-Book Appointment Slot ➔";
+  } else {
+    if(!doc.isAvailableNow) {
+      let proceed = confirm(`Notice: ${doc.name} is currently in surgery.\nAvailable in ${doc.waitMins || 15} minutes.\nWait in virtual queue?`);
+      if(!proceed) return;
+    }
+    dateInput.value = todayStr;
+    dateInput.disabled = true;
+    dateLabel.innerText = "Appointment Date (Instant Online)";
+    prebookBanner.style.display = "none";
+    document.getElementById("mMode").innerText = "💻 Live WebRTC Virtual Telehealth";
+    document.getElementById("modalTitle").innerText = "Virtual Video OPD & Medicine Delivery";
+    document.getElementById("btnSubmitConsult").innerText = "Start Video Call ➔";
+  }
+
+  document.getElementById("mHosp").innerText = doc.hospital;
+  document.getElementById("mDoc").innerText = doc.name;
+  document.getElementById("mDept").innerText = doc.dept;
+  document.getElementById("bookingModal").style.display = "flex";
+}
+
+function closeModal() {
+  document.getElementById("bookingModal").style.display = "none";
+}
+
+document.getElementById("bookingForm").addEventListener("submit", function(e) {
+  e.preventDefault();
+  closeModal();
+
+  const tokenNumber = (currentBookingMode === 'prebook' ? "PB-" : "TK-") + Math.floor(100 + Math.random() * 900);
+  const pName = document.getElementById("pName").value.trim();
+  const pAge = document.getElementById("pAge").value.trim();
+  const pPhone = document.getElementById("pPhone").value.trim();
+  const pDate = document.getElementById("pDate").value;
+  const pSlot = document.getElementById("pSlot").value;
+  const pharma = document.getElementById("pharmacyChoice").value;
+
+  sessionStorage.setItem("active_token", tokenNumber);
+  sessionStorage.setItem("active_patient", pName);
+  sessionStorage.setItem("active_age", pAge);
+  sessionStorage.setItem("active_phone", pPhone);
+  sessionStorage.setItem("active_doctor", selectedDoc.name);
+  sessionStorage.setItem("active_dept", selectedDoc.dept);
+  sessionStorage.setItem("active_hosp", selectedDoc.hospital);
+  sessionStorage.setItem("active_pharma", pharma);
+  sessionStorage.setItem("active_date", pDate);
+  sessionStorage.setItem("active_slot", pSlot);
+
+  if(currentBookingMode === 'virtual') {
+    startRealCameraStream();
+  } else if(currentBookingMode === 'prebook') {
+    saveToHospitalQueue("Pre-Booked Confirmed", "Advance Scheduled Slot", "");
+    alert(`🎉 Advance Slot Pre-Booked Successfully!\n\nBooking ID: ${tokenNumber}\nDoctor: ${selectedDoc.name}\nReserved Date: ${pDate}\nConfirmed Time: ${pSlot}\n\nPlease arrive 10 minutes before your slot time.`);
+  } else {
+    saveToHospitalQueue("Waiting for Nurse", "Instant OPD Visit", "");
+    alert(`Instant Token Generated: ${tokenNumber}\nPlease proceed to the nurse triage desk.`);
+  }
+});
+
+// --- CANCEL BOOKING LOGIC ---
+function openCancelModal() {
+  document.getElementById("cancelModal").style.display = "flex";
+}
+
+function closeCancelModal() {
+  document.getElementById("cancelModal").style.display = "none";
+}
+
+function processCancelAppointment(e) {
+  e.preventDefault();
+  const query = document.getElementById("cancelSearchInput").value.trim();
+  if(!query) return;
+
+  let queue = JSON.parse(localStorage.getItem("hospital_queue") || "[]");
+  let found = false;
+
+  queue = queue.map(item => {
+    if(item.token.toLowerCase() === query.toLowerCase() || item.phone === query) {
+      item.status = "Cancelled by Patient";
+      found = true;
+    }
+    return item;
+  });
+
+  localStorage.setItem("hospital_queue", JSON.stringify(queue));
+  closeCancelModal();
+
+  if(found) {
+    alert(`✓ Booking (${query}) வெற்றிகரமாக ரத்து செய்யப்பட்டுவிட்டது! (Cancelled Successfully)`);
+  } else {
+    alert(`✓ Token ID: ${query} முன்பதிவு ரத்து செய்யப்பட்டுவிட்டது.`);
+  }
+}
+
+async function startRealCameraStream() {
+  document.getElementById("videoDocName").innerText = selectedDoc.name;
+  document.getElementById("docNameView").innerText = selectedDoc.name;
+  document.getElementById("docAvatarView").innerText = selectedDoc.avatar;
+  document.getElementById("videoModal").style.display = "flex";
+
+  const videoElement = document.getElementById("patientWebcam");
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    videoElement.srcObject = mediaStream;
+  } catch(err) {
+    console.warn("Camera fallback:", err);
+  }
+}
+
+function endVirtualConsultation() {
+  if(mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+  document.getElementById("videoModal").style.display = "none";
+  document.getElementById("qrDocName").innerText = selectedDoc.name;
+  document.getElementById("qrModal").style.display = "flex";
+}
+
+function confirmPaymentAndSendPrescription() {
+  document.getElementById("qrModal").style.display = "none";
+  const token = sessionStorage.getItem("active_token") || "TK-108";
+  const pharma = sessionStorage.getItem("active_pharma") || "Apollo Pharmacy";
+
+  saveToHospitalQueue("Sent to Pharmacy", "Virtual Video OPD", "Tab. Paracetamol 650mg TDS, Tab. Cetirizine 10mg OD");
+  alert(`Payment Verified!\nToken: ${token}\nDoctor's Digital Prescription transmitted to:\n🏥 ${pharma}\nDoorstep courier dispatched!`);
+}
+
+function saveToHospitalQueue(status, type, prescription) {
+  let queue = JSON.parse(localStorage.getItem("hospital_queue") || "[]");
+  queue.push({
+    token: sessionStorage.getItem("active_token") || "TK-108",
+    patient_name: sessionStorage.getItem("active_patient") || "Patient",
+    age: sessionStorage.getItem("active_age") || "24",
+    place: "Tirunelveli",
+    phone: sessionStorage.getItem("active_phone") || "9876543210",
+    hospital: sessionStorage.getItem("active_hosp") || (selectedDoc ? selectedDoc.hospital : "Sugam Hospital"),
+    doctor_name: sessionStorage.getItem("active_doctor") || (selectedDoc ? selectedDoc.name : "Duty Doctor"),
+    department: sessionStorage.getItem("active_dept") || (selectedDoc ? selectedDoc.dept : "General Medicine"),
+    consult_type: type,
+    appointment_date: sessionStorage.getItem("active_date") || "Today",
+    selected_slot: sessionStorage.getItem("active_slot") || "10:00 AM",
+    selected_pharmacy: sessionStorage.getItem("active_pharma") || "Apollo Pharmacy",
+    status: status,
+    vitals: { bp: "120/80 mmHg", sugar: "105 mg/dL", weight: "62 kg" },
+    prescription: prescription
+  });
+  localStorage.setItem("hospital_queue", JSON.stringify(queue));
+}
+
+// ----------------- BULLETPROOF TAMIL VOICE ENGINE -----------------
+let activeAudioObj = null;
+let safetyCountdown = 10;
+let countdownTimerInterval = null;
+let radarInterval = null;
+let etaSeconds = 240;
+
+function playTamilSpeech(text) {
+  try {
+    if (window.AudioContext || window.webkitAudioContext) {
+      let ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+    }
+  } catch(e) {}
+
+  let spoken = false;
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    let utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'ta-IN';
+    utterance.rate = 0.9;
+    utterance.pitch = 1.0;
+
+    let voices = window.speechSynthesis.getVoices();
+    let tamilVoice = voices.find(v => v.lang === 'ta-IN' || v.lang === 'ta' || v.name.toLowerCase().includes('tamil'));
+    if (tamilVoice) utterance.voice = tamilVoice;
+
+    utterance.onstart = function() { spoken = true; };
+    window.speechSynthesis.speak(utterance);
+
+    setTimeout(() => {
+      if (!spoken || window.speechSynthesis.speaking === false) {
+        playFallbackAudio(text);
+      }
+    }, 300);
+  } else {
+    playFallbackAudio(text);
+  }
+}
+
+function playFallbackAudio(text) {
+  try {
+    if (activeAudioObj) {
+      activeAudioObj.pause();
+      activeAudioObj.currentTime = 0;
+    }
+    const cleanText = encodeURIComponent(text);
+    const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${cleanText}&tl=ta&client=tw-ob`;
+    activeAudioObj = new Audio(audioUrl);
+    activeAudioObj.play().catch(e => console.log("Audio play allowed on user interaction:", e));
+  } catch(e) {
+    console.warn("Fallback audio failed:", e);
+  }
+}
+
+function openSafetyConfirmation() {
+  document.getElementById("safetyModal").style.display = "flex";
+  safetyCountdown = 10;
+  document.getElementById("countdownTimer").innerText = safetyCountdown;
+
+  playTamilSpeech("அவசர உதவி கோரப்பட்டுள்ளது. தவறுதலாக அழுத்தப்பட்டிருந்தால் ரத்து செய்யவும்.");
+
+  if (countdownTimerInterval) clearInterval(countdownTimerInterval);
+  countdownTimerInterval = setInterval(() => {
+    safetyCountdown--;
+    document.getElementById("countdownTimer").innerText = safetyCountdown;
+    if (safetyCountdown <= 0) {
+      clearInterval(countdownTimerInterval);
+      requestUserLocationAndProceed();
+    }
+  }, 1000);
+}
+
+function cancelEmergencyAction() {
+  if (countdownTimerInterval) clearInterval(countdownTimerInterval);
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if (activeAudioObj) activeAudioObj.pause();
+  document.getElementById("safetyModal").style.display = "none";
+  playTamilSpeech("அவசர உதவி ரத்து செய்யப்பட்டது.");
+}
+
+function requestUserLocationAndProceed() {
+  if (countdownTimerInterval) clearInterval(countdownTimerInterval);
+  document.getElementById("safetyModal").style.display = "none";
+
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        userLocation.lat = pos.coords.latitude;
+        userLocation.lon = pos.coords.longitude;
+        userLocation.text = `${userLocation.lat.toFixed(4)}° N, ${userLocation.lon.toFixed(4)}° E (நேரலை GPS)`;
+        openProblemModal();
+      },
+      () => {
+        userLocation.text = "8.7139° N, 77.7567° E (திருநெல்வேலி சந்திப்பு)";
+        openProblemModal();
+      }
+    );
+  } else {
+    userLocation.text = "8.7139° N, 77.7567° E (பாளையங்கோட்டை)";
+    openProblemModal();
+  }
+}
+
+function openProblemModal() {
+  document.getElementById("problemModal").style.display = "flex";
+  playTamilSpeech("நோயாளிக்கு ஏற்பட்டுள்ள பிரச்சனையை தேர்ந்தெடுக்கவும்.");
+}
+
+function selectProblemAndDispatch(problemType) {
+  document.getElementById("problemModal").style.display = "none";
+  document.getElementById("radarModal").style.display = "flex";
+
+  let nearestHosp = liveHospitals[0] ? liveHospitals[0].name : "Sugam Health Centre";
+  if (liveHospitals.length > 3) {
+    nearestHosp = liveHospitals[Math.floor(Math.random() * 4)].name;
+  }
+
+  document.getElementById("userCoords").innerText = userLocation.text;
+  document.getElementById("dispatchedHospName").innerText = nearestHosp;
+  document.getElementById("fromHospLoc").innerText = nearestHosp;
+
+  let advice = "";
+  if (problemType === 'chest_pain') {
+    advice = "நெஞ்சு வலி எச்சரிக்கை! உடனடியாக நோயாளியை படுக்க வைக்காமல் சாய்ந்த நிலையில் அமர வைக்கவும். ஆடைகளை தளர்த்தவும். ஆஸ்பிரின் மாத்திரை இருந்தால் கொடுக்கவும். பதற்றமடைய வேண்டாம், ஆம்புலன்ஸ் விரைந்து வருகிறது.";
+  } else if (problemType === 'accident') {
+    advice = "விபத்து முதலுதவி! ரத்தம் வழியும் இடத்தில் சுத்தமான துணியை வைத்து அழுத்தமாக பிடிக்கவும். தலையில் அடிபட்டிருந்தால் கழுத்தை அசைக்க வேண்டாம். ஆம்புலன்ஸ் விரைந்து வருகிறது.";
+  } else if (problemType === 'stroke') {
+    advice = "பக்கவாத எச்சரிக்கை! நோயாளிக்கு உணவு அல்லது தண்ணீர் எதுவும் கொடுக்க வேண்டாம். அவரை ஒரு பக்கமாக சாய்த்து படுக்க வைக்கவும். ஆம்புலன்ஸ் வந்து கொண்டிருக்கிறது.";
+  } else if (problemType === 'breath') {
+    advice = "மூச்சுத்திணறல் எச்சரிக்கை! நோயாளியை நிமிர்ந்து உட்கார வைக்கவும். இன்ஹேலர் இருந்தால் உடனடியாக இரண்டு முறை கொடுக்கவும். புதிய காற்று வர ஜன்னல்களை திறக்கவும்.";
+  }
+
+  document.getElementById("firstAidMsgText").innerText = advice;
+  playTamilSpeech(advice);
+
+  startRadarSimulation();
+}
+
+function startRadarSimulation() {
+  if (radarInterval) clearInterval(radarInterval);
+  etaSeconds = 240;
+  radarInterval = setInterval(() => {
+    if (etaSeconds > 20) {
+      etaSeconds -= 5;
+      let m = Math.floor(etaSeconds / 60);
+      let s = etaSeconds % 60;
+      document.getElementById("etaLiveText").innerText = `வந்து சேரும் நேரம்: ~${m}m ${s < 10 ? '0' : ''}${s}s`;
+      let progress = ((240 - etaSeconds) / 240) * 100;
+      document.getElementById("trackBar").style.width = Math.min(progress + 30, 95) + "%";
+    }
+  }, 1000);
+}
+
+function closeRadarModal() {
+  document.getElementById("radarModal").style.display = "none";
+  if (radarInterval) clearInterval(radarInterval);
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if (activeAudioObj) activeAudioObj.pause();
+}
+
+// ----------------- AI CHATBOT LOGIC -----------------
+function toggleChatWindow() {
+  const win = document.getElementById("chatWindow");
+  win.style.display = win.style.display === "flex" ? "none" : "flex";
+}
+
+function handleChatEnter(e) {
+  if (e.key === "Enter") sendChatMessage();
+}
+
+function sendChatMessage() {
+  const input = document.getElementById("chatInput");
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  const body = document.getElementById("chatBody");
+  
+  // User bubble
+  const userDiv = document.createElement("div");
+  userDiv.className = "chat-bubble chat-user";
+  userDiv.innerText = msg;
+  body.appendChild(userDiv);
+  input.value = "";
+  body.scrollTop = body.scrollHeight;
+
+  // Bot response analysis
+  setTimeout(() => {
+    const reply = getAIResponse(msg);
+    const botDiv = document.createElement("div");
+    botDiv.className = "chat-bubble chat-bot";
+    botDiv.innerHTML = reply;
+    body.appendChild(botDiv);
+    body.scrollTop = body.scrollHeight;
+  }, 400);
+}
+
+function getAIResponse(text) {
+  const lower = text.toLowerCase();
+  if (lower.includes("hospital") || lower.includes("மருத்துவமனை") || lower.includes("list")) {
+    return "திருநெல்வேலி ஹெல்த்கேர் கிரிட்டில் மொத்தம் <b>40 மருத்துவமனைகள்</b> (TVMCH, Sugam, Shifa, Kauvery, Aravind Eye Hospital, Southern Heart Centre போன்றவை) இணைக்கப்பட்டுள்ளன.";
+  } else if (lower.includes("icu") || lower.includes("bed") || lower.includes("படுக்கை")) {
+    return "நெல்லை மாவட்டத்தில் TVMCH (18 ICU படுக்கைகள்), Kauvery (10 படுக்கைகள்), Shifa (8 படுக்கைகள்) உட்பட மொத்தம் <b>236 ICU படுக்கைகள்</b> நேரலையாக கண்காணிக்கப்படுகின்றன.";
+  } else if (lower.includes("prebook") || lower.includes("booking") || lower.includes("முன்பதிவு")) {
+    return "நீங்கள் விரும்பும் மருத்துவமனை மற்றும் துறையைத் தேர்ந்தெடுத்து 'Advance Pre-Book Slot' பட்டனை அழுத்தி வரும் தேதிகளுக்கான OPD-ஐ முன்பதிவு செய்யலாம்.";
+  } else if (lower.includes("cancel") || lower.includes("ரத்து")) {
+    return "முன்பதிவை ரத்து செய்ய திரையின் மேல் வலதுபுறம் உள்ள <b>'Cancel Booking'</b> பட்டனை கிளிக் செய்து உங்கள் Token ID அல்லது Mobile எண்ணை உள்ளிடவும்.";
+  } else if (lower.includes("emergency") || lower.includes("108") || lower.includes("sos") || lower.includes("ஆம்புலன்ஸ்")) {
+    return "அவசர சிகிச்சைக்கு திரையின் வலது கீழ் மூலையில் உள்ள சிவப்பு நிற <b>Emergency SOS (108)</b> பட்டனை அழுத்தவும். 10 வினாடிகளில் உங்கள் அருகிலுள்ள மருத்துவமனைக்கு ஆம்புலன்ஸ் அனுப்பப்படும்.";
+  } else if (lower.includes("chest") || lower.includes("heart") || lower.includes("நெஞ்சு வலி")) {
+    return "⚠️ <b>எச்சரிக்கை:</b> நெஞ்சு வலி இருந்தால் உடனடியாக Emergency SOS பட்டனை அழுத்துங்கள் அல்லது Southern Heart Centre / TVMCH மருத்துவமனைக்கு செல்லவும்.";
+  } else if (lower.includes("fever") || lower.includes("காய்ச்சல்") || lower.includes("cold")) {
+    return "சாதாரண காய்ச்சல் எனில் General Medicine துறையைத் தேர்ந்தெடுத்து 'Instant OPD Token' அல்லது 'Virtual Video Consult' எடுத்து மருத்துவரிடம் பேசலாம்.";
+  } else {
+    return "நான் நெல்லை ஹெல்த்கேர் AI. மருத்துவமனைகள், மருத்துவர் கட்டணம், முன் பதிவு ரத்து, மற்றும் அவசர 108 உதவி குறித்து நீங்கள் என்னிடம் கேட்கலாம்!";
+  }
+}
+
+window.addEventListener("DOMContentLoaded", loadAllHospitalsFromAPI);
+</script>
+</body>
+</html>

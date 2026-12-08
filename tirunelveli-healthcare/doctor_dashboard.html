@@ -1,0 +1,42 @@
+{% extends "staff_base.html" %}
+{% block title %}Doctor Dashboard{% endblock %}
+{% block content %}
+<div class="card" id="profile" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"></div>
+<h2>Today's Patients</h2>
+<div class="cards">
+  <div class="card stat"><div class="n" id="s_today">0</div><div class="l">Total patients today</div></div>
+  <div class="card stat warn"><div class="n" id="s_wait">0</div><div class="l">Waiting / yet to be seen</div></div>
+  <div class="card stat"><div class="n" id="s_cons">0</div><div class="l">In consultation</div></div>
+  <div class="card stat ok"><div class="n" id="s_done">0</div><div class="l">Completed</div></div>
+</div>
+<div class="grid2">
+  <div class="card"><b>Patients per time slot (today)</b><div class="chartbox"><canvas id="cSlots"></canvas></div></div>
+  <div class="card"><b>My patients - last 7 days</b><div class="chartbox"><canvas id="cWeek"></canvas></div></div>
+</div>
+<h2>Today's Schedule</h2>
+<div id="schedule"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function load(){
+  const d = await api('/api/doctor/dashboard/');
+  const doc = d.doctor;
+  document.getElementById('profile').innerHTML = `<div style="font-size:46px">${doc.gender==='Female'?'👩‍⚕️':'👨‍⚕️'}</div>
+    <div><div style="font-size:18px;font-weight:800">${esc(doc.name)}</div>
+    <div class="muted">${esc(doc.department)} &middot; ${esc(doc.qualification)} &middot; ${doc.experience} yrs experience</div>
+    <div style="margin-top:4px">Status: ${pill(doc.status)} &nbsp; <span class="muted">${esc(d.hospital)} &middot; ${d.today}</span></div></div>`;
+  s_today.textContent=d.totals.today; s_wait.textContent=d.totals.waiting; s_cons.textContent=d.totals.in_consultation; s_done.textContent=d.totals.completed;
+  chart('cSlots','bar',d.slots.map(s=>s.slot.replace(' - ','\n')),[{label:'Patients',data:d.slots.map(s=>s.count),backgroundColor:'#0284c7'}],{scales:{y:{beginAtZero:true,ticks:{precision:0}}}});
+  chart('cWeek','line',d.week.labels,[{label:'Patients',data:d.week.values,borderColor:'#16a34a',backgroundColor:'rgba(22,163,74,.15)',fill:true,tension:.3}],{scales:{y:{beginAtZero:true,ticks:{precision:0}}}});
+  document.getElementById('schedule').innerHTML = d.slots.map(s=>`
+    <div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between"><b>🕒 ${s.slot}</b><span class="pill p-Booked">${s.count} patient(s)</span></div>
+    ${s.patients.length?`<table style="margin-top:8px"><tr><th>Token</th><th>Patient</th><th>Age</th><th>Phone</th><th>Status</th><th>Action</th></tr>`+
+      s.patients.map(p=>`<tr><td>${esc(p.token)}</td><td>${esc(p.patient)}</td><td>${p.age}</td><td>${esc(p.phone)}</td><td>${pill(p.status)}</td><td>
+        ${p.status!=='In Consultation'&&p.status!=='Completed'?`<button class="btn" onclick="act(${p.id},'In Consultation')">Call in</button>`:''}
+        ${p.status==='In Consultation'?`<button class="btn g" onclick="act(${p.id},'Completed')">Complete</button>`:''}</td></tr>`).join('')+`</table>`
+      :`<div class="muted" style="margin-top:6px">No patients in this slot</div>`}</div>`).join('');
+}
+async function act(id,status){ await api('/api/doctor/action/',{id:id,status:status}); load(); }
+load(); setInterval(load,20000);
+</script>
+{% endblock %}

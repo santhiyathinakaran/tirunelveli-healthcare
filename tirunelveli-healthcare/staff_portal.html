@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NellaiHealth Grid™ | Multi-Tenant Hospital Staff Console</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { background-color: #f1f5f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .station-header { background: #0b1329; color: white; padding: 1rem 1.5rem; }
+        .queue-table th { background: #f8fafc; font-size: 0.82rem; text-transform: uppercase; }
+        .badge-waiting { background: #fef08a; color: #854d0e; }
+        .badge-nurse { background: #fed7aa; color: #9a3412; }
+        .badge-doc { background: #bae6fd; color: #0369a1; }
+        .badge-pharmacy { background: #bbf7d0; color: #166534; }
+        .hospital-badge { background: #1e293b; color: #38bdf8; padding: 6px 14px; border-radius: 8px; font-weight: bold; }
+        .card-counter { border-radius: 12px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body>
+
+    <!-- TOP HEADER WITH DYNAMIC HOSPITAL SELECTOR -->
+    <div class="station-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h5 class="fw-bold mb-0"><i class="bi bi-shield-lock-fill me-2"></i>NellaiHealth Grid™ Multi-Tenant Staff Operations</h5>
+            <small class="text-secondary">Decentralised Node Controller for 40 Tirunelveli Facilities</small>
+        </div>
+
+        <!-- CURRENT HOSPITAL SWITCHER (LOGIN SIMULATOR) -->
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-light small fw-bold"><i class="bi bi-building me-1"></i> Active Facility Node:</span>
+            <select id="staffHospitalSelect" class="form-select form-select-sm fw-bold border-primary shadow-sm" style="min-width: 280px;" onchange="switchHospitalWorkspace()">
+                <!-- Loaded Dynamically -->
+            </select>
+            <a href="/hospital.html" class="btn btn-outline-light btn-sm fw-bold ms-2"><i class="bi bi-eye me-1"></i> View Live Patient Grid</a>
+        </div>
+    </div>
+
+    <div class="container-fluid my-4 px-4">
+        
+        <!-- LIVE HOSPITAL CONTROL PANEL (ICU BEDS & DOCTOR STATUS) -->
+        <div class="card card-counter bg-white p-3 mb-4 border-top border-primary border-4 shadow-sm">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="display-6 text-primary"><i class="bi bi-hospital"></i></div>
+                        <div>
+                            <span class="badge bg-primary mb-1">Authenticated Node</span>
+                            <h5 class="fw-bold text-dark mb-0" id="displayHospName">Sugam Health Centre</h5>
+                            <small class="text-muted" id="displayHospArea">Perumal South Car St, Junction</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- REAL-TIME ICU BED CONTROLLER -->
+                <div class="col-lg-4 text-center border-start border-end">
+                    <div class="small fw-bold text-secondary mb-1">REAL-TIME MONITORED ICU BEDS</div>
+                    <div class="d-flex justify-content-center align-items-center gap-3">
+                        <button class="btn btn-outline-danger btn-sm px-3 fw-bold shadow-sm" onclick="adjustIcuBeds(-1)">−</button>
+                        <span class="display-6 fw-bold text-danger" id="displayIcuBeds">6</span>
+                        <button class="btn btn-outline-success btn-sm px-3 fw-bold shadow-sm" onclick="adjustIcuBeds(1)">+</button>
+                    </div>
+                    <small class="text-muted d-block mt-1">Changes immediately update on Patient Portal & Ambulance Triage</small>
+                </div>
+
+                <!-- DUTY DOCTOR STATUS CONTROLLER -->
+                <div class="col-lg-4">
+                    <div class="small fw-bold text-secondary mb-1">DUTY DOCTOR CLINICAL STATUS</div>
+                    <div class="d-flex align-items-center justify-content-between p-2 bg-light rounded-3 border">
+                        <div>
+                            <div class="fw-bold text-dark" id="displayDutyDoc">Dr. P. Santhiya (Cardio)</div>
+                            <small id="dutyStatusText" class="text-success fw-bold">● Available in OPD Cabin</small>
+                        </div>
+                        <button class="btn btn-sm btn-warning fw-bold shadow-sm" id="btnToggleSurgery" onclick="toggleDoctorSurgeryStatus()">
+                            Set "In Surgery"
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STATION TABS -->
+        <ul class="nav nav-pills mb-4 bg-white p-2 rounded-3 border shadow-sm" id="stationTabs">
+            <li class="nav-item">
+                <button class="nav-link active fw-bold" data-bs-toggle="pill" data-bs-target="#adminTab">
+                    <i class="bi bi-speedometer2 me-1"></i> 1. Node Dashboard
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link fw-bold" data-bs-toggle="pill" data-bs-target="#receptionTab">
+                    <i class="bi bi-person-workspace me-1"></i> 2. Receptionist Desk
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link fw-bold" data-bs-toggle="pill" data-bs-target="#nurseTab">
+                    <i class="bi bi-heart-pulse me-1"></i> 3. Nurse Station (BP/Sugar)
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link fw-bold" data-bs-toggle="pill" data-bs-target="#doctorTab">
+                    <i class="bi bi-stethoscope me-1"></i> 4. Doctor OPD Cabin
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link fw-bold" data-bs-toggle="pill" data-bs-target="#pharmacyTab">
+                    <i class="bi bi-capsule me-1"></i> 5. In-House Pharmacy
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- 1. ADMIN MASTER OVERVIEW -->
+            <div class="tab-pane fade show active" id="adminTab">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <div class="card p-3 border-0 shadow-sm bg-white border-start border-primary border-4">
+                            <div class="text-muted small fw-bold">DISTRICT GRID NETWORK</div>
+                            <h2 class="fw-bold mb-0 text-primary">40 Facilities</h2>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card p-3 border-0 shadow-sm bg-white border-start border-danger border-4">
+                            <div class="text-muted small fw-bold">FACILITY MONITORED ICU</div>
+                            <h2 class="fw-bold mb-0 text-danger" id="statIcuCount">6 Available</h2>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card p-3 border-0 shadow-sm bg-white border-start border-success border-4">
+                            <div class="text-muted small fw-bold">ACTIVE CLINICIANS</div>
+                            <h2 class="fw-bold mb-0 text-success">10 On Duty</h2>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card p-3 border-0 shadow-sm bg-white border-start border-warning border-4">
+                            <div class="text-muted small fw-bold">HOSPITAL QUEUE LOAD</div>
+                            <h2 class="fw-bold mb-0 text-warning" id="activeAppsCount">0 Patients</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QUEUE WORKFLOW VIEW (FILTERED BY CURRENT ACTIVE HOSPITAL) -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-list-check me-2"></i>Live OPD Patient Pipeline</h5>
+                        <small class="text-muted">Showing live tokens belonging to: <strong id="filterLabelHosp" class="text-primary">Sugam Health Centre</strong></small>
+                    </div>
+                    <button class="btn btn-outline-primary btn-sm fw-bold" onclick="loadQueue()"><i class="bi bi-arrow-clockwise"></i> Refresh Pipeline</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle queue-table">
+                        <thead>
+                            <tr>
+                                <th>Token</th>
+                                <th>Patient Details</th>
+                                <th>Doctor / Department</th>
+                                <th>Slot / Date</th>
+                                <th>Current Status</th>
+                                <th>Nurse Vitals</th>
+                                <th>Clinical Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="queueBody">
+                            <!-- Loaded Dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nurse Modal -->
+    <div class="modal fade" id="nurseModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark"><h5 class="modal-title fw-bold">Record Patient Vitals</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body p-3">
+                    <input type="hidden" id="nAppId">
+                    <div class="mb-2"><label class="form-label small fw-bold">Blood Pressure (BP)</label><input type="text" id="nBp" class="form-control" placeholder="120/80 mmHg"></div>
+                    <div class="mb-3"><label class="form-label small fw-bold">Blood Sugar</label><input type="text" id="nSugar" class="form-control" placeholder="110 mg/dL"></div>
+                    <button class="btn btn-dark w-100 fw-bold" onclick="saveNurseVitals()">Submit & Route to Doctor</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doctor Rx Modal -->
+    <div class="modal fade" id="docModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white"><h5 class="modal-title fw-bold">Doctor Clinical Consultation & Rx</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body p-3">
+                    <input type="hidden" id="dAppId">
+                    <div class="mb-3"><label class="form-label small fw-bold">Electronic Prescription & Clinical Notes</label><textarea id="dRx" class="form-control" rows="4" placeholder="Tab. Paracetamol 650mg TDS x 3 days..."></textarea></div>
+                    <button class="btn btn-primary w-100 fw-bold" onclick="saveDoctorRx()">Approve Rx & Dispatch to Pharmacy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 40 REAL TIRUNELVELI HOSPITALS DATA WITH DEFAULTS
+        const hospitalRegistry = [
+            { name: "Sugam Health Centre", area: "Perumal South Car St, Junction", icu_beds: 6, doctor: "Dr. P. Santhiya", inSurgery: false },
+            { name: "Tirunelveli Medical College Hospital (TVMCH)", area: "High Ground", icu_beds: 18, doctor: "Dr. S. Karthi", inSurgery: false },
+            { name: "Shifa Hospitals", area: "Meenakshipuram, Junction", icu_beds: 8, doctor: "Dr. M. Senthil Kumar", inSurgery: false },
+            { name: "Kauvery Hospital", area: "North Bypass Rd, Vannarpettai", icu_beds: 10, doctor: "Dr. R. Vijay", inSurgery: false },
+            { name: "Lakshmi Madhavan Hospital", area: "South Bypass Rd, Vannarpettai", icu_beds: 5, doctor: "Dr. K. Ramesh", inSurgery: false },
+            { name: "Aravind Eye Hospital", area: "Swamy Nellaiappar High Rd, Vannarpettai", icu_beds: 4, doctor: "Dr. A. Anand", inSurgery: false },
+            { name: "Southern Heart Centre", area: "Madurai Rd, Udaiyarpatti", icu_beds: 7, doctor: "Dr. P. Santhiya", inSurgery: false },
+            { name: "Muthamil Hospital", area: "Trivandrum Road, Palayamkottai", icu_beds: 6, doctor: "Dr. A. Meenakshi", inSurgery: false },
+            { name: "CSI Jayaraj Annapackiam Hospital", area: "Highground Road, Palayamkottai", icu_beds: 8, doctor: "Dr. S. Deepa", inSurgery: false },
+            { name: "Peace Health Centre", area: "Near New Bus Stand, South Bypass", icu_beds: 4, doctor: "Dr. S. Priya", inSurgery: false }
+        ];
+
+        let activeHospital = hospitalRegistry[0];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            initHospitalSelector();
+            loadQueue();
+        });
+
+        // 1. POPULATE HOSPITAL SELECTOR
+        function initHospitalSelector() {
+            const select = document.getElementById("staffHospitalSelect");
+            select.innerHTML = "";
+
+            hospitalRegistry.forEach((h, idx) => {
+                const opt = document.createElement("option");
+                opt.value = h.name;
+                opt.textContent = `${h.name} (${h.area.split(',')[0]})`;
+                if(idx === 0) opt.selected = true;
+                select.appendChild(opt);
+            });
+
+            // Load saved ICU metrics if present in localStorage
+            syncCurrentHospitalWorkspace();
+        }
+
+        function switchHospitalWorkspace() {
+            const selectedName = document.getElementById("staffHospitalSelect").value;
+            activeHospital = hospitalRegistry.find(h => h.name === selectedName) || hospitalRegistry[0];
+            syncCurrentHospitalWorkspace();
+            loadQueue();
+        }
+
+        function syncCurrentHospitalWorkspace() {
+            // Check if ICU beds count was modified locally
+            let customBeds = localStorage.getItem(`beds_${activeHospital.name}`);
+            if(customBeds !== null) activeHospital.icu_beds = parseInt(customBeds);
+
+            let customSurgery = localStorage.getItem(`surgery_${activeHospital.name}`);
+            if(customSurgery !== null) activeHospital.inSurgery = (customSurgery === "true");
+
+            document.getElementById("displayHospName").innerText = activeHospital.name;
+            document.getElementById("displayHospArea").innerText = activeHospital.area;
+            document.getElementById("displayIcuBeds").innerText = activeHospital.icu_beds;
+            document.getElementById("statIcuCount").innerText = `${activeHospital.icu_beds} Available`;
+            document.getElementById("filterLabelHosp").innerText = activeHospital.name;
+            document.getElementById("displayDutyDoc").innerText = activeHospital.doctor;
+
+            updateSurgeryUI();
+        }
+
+        // 2. LIVE ICU BEDS INCREMENT / DECREMENT WITH LOCAL BROADCAST
+        function adjustIcuBeds(delta) {
+            if(activeHospital.icu_beds + delta < 0) return;
+            activeHospital.icu_beds += delta;
+            
+            // Save state so hospital.html reads it instantly
+            localStorage.setItem(`beds_${activeHospital.name}`, activeHospital.icu_beds);
+            
+            // Sync with Django Backend API if server running
+            fetch('/api/staff/update-beds/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ hospital: activeHospital.name, beds: activeHospital.icu_beds })
+            }).catch(e => console.log("Backend offline, cached locally."));
+
+            syncCurrentHospitalWorkspace();
+            alert(`✓ [Live Sync Alert]: ${activeHospital.name} ICU Beds updated to ${activeHospital.icu_beds}.\nPatient portal has updated this metric automatically!`);
+        }
+
+        // 3. DOCTOR SURGERY STATUS TOGGLE
+        function toggleDoctorSurgeryStatus() {
+            activeHospital.inSurgery = !activeHospital.inSurgery;
+            localStorage.setItem(`surgery_${activeHospital.name}`, activeHospital.inSurgery);
+
+            updateSurgeryUI();
+            alert(`✓ [Status Broadcast]: ${activeHospital.doctor} marked as "${activeHospital.inSurgery ? 'In Surgery (Busy)' : 'Available in Cabin'}".\nThis is now reflected on Patient Booking.`);
+        }
+
+        function updateSurgeryUI() {
+            const txt = document.getElementById("dutyStatusText");
+            const btn = document.getElementById("btnToggleSurgery");
+
+            if(activeHospital.inSurgery) {
+                txt.className = "text-danger fw-bold";
+                txt.innerText = "⏳ Currently in Emergency Surgery (20m wait)";
+                btn.className = "btn btn-sm btn-success fw-bold shadow-sm";
+                btn.innerText = "Mark as Available";
+            } else {
+                txt.className = "text-success fw-bold";
+                txt.innerText = "● Available in OPD Cabin";
+                btn.className = "btn btn-sm btn-warning fw-bold shadow-sm";
+                btn.innerText = 'Set "In Surgery"';
+            }
+        }
+
+        // 4. LOAD QUEUE (FILTERED FOR CURRENT HOSPITAL)
+        function loadQueue() {
+            // First look into shared browser storage
+            let localQueue = JSON.parse(localStorage.getItem("hospital_queue") || "[]");
+
+            fetch('/api/staff/queue/')
+                .then(r => r.json())
+                .then(apiData => {
+                    renderTable(apiData);
+                })
+                .catch(err => {
+                    // Fallback to local storage patient queue
+                    renderTable(localQueue);
+                });
+        }
+
+        function renderTable(dataList) {
+            const tbody = document.getElementById('queueBody');
+            tbody.innerHTML = '';
+
+            // Filter tokens for this active hospital
+            const filtered = dataList.filter(row => {
+                let hName = row.hospital || "";
+                return hName.toLowerCase().includes(activeHospital.name.toLowerCase().split(' ')[0]);
+            });
+
+            document.getElementById('activeAppsCount').innerText = `${filtered.length} Patients`;
+
+            if(filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted">No active patient tokens currently queued for <b>${activeHospital.name}</b>.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach((row, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong class="text-primary">${row.token || 'TK-' + (101 + index)}</strong></td>
+                    <td><div><strong>${row.patient_name || 'Patient'}</strong> (${row.age || '32'} yrs)</div><small class="text-muted">${row.phone || '9876543210'}</small></td>
+                    <td><div>${row.doctor_name || row.doctor || activeHospital.doctor}</div><small class="text-secondary">${row.department || 'General Medicine'}</small></td>
+                    <td><small>${row.selected_slot || row.slot || '10:00 AM'}</small></td>
+                    <td><span class="badge bg-light text-dark border">${row.status || 'Waiting for Nurse'}</span></td>
+                    <td><small>BP: ${row.vitals ? row.vitals.bp : (row.bp || '120/80')} | Sugar: ${row.vitals ? row.vitals.sugar : (row.sugar || '110')}</small></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-warning py-0 me-1 fw-bold" onclick="openNurse('${row.token}')">Nurse</button>
+                        <button class="btn btn-sm btn-outline-primary py-0 me-1 fw-bold" onclick="openDoctor('${row.token}')">Doctor</button>
+                        <button class="btn btn-sm btn-outline-success py-0 fw-bold" onclick="completePharmacy('${row.token}')">Pharmacy</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // NURSE VITALS HANDLER
+        function openNurse(token) {
+            document.getElementById('nAppId').value = token;
+            new bootstrap.Modal(document.getElementById('nurseModal')).show();
+        }
+
+        function saveNurseVitals() {
+            const token = document.getElementById('nAppId').value;
+            const bp = document.getElementById('nBp').value || '120/80 mmHg';
+            const sugar = document.getElementById('nSugar').value || '105 mg/dL';
+
+            updatePatientQueue(token, {
+                status: 'Waiting for Doctor',
+                vitals: { bp: bp, sugar: sugar },
+                bp: bp,
+                sugar: sugar
+            });
+
+            bootstrap.Modal.getInstance(document.getElementById('nurseModal')).hide();
+            loadQueue();
+        }
+
+        // DOCTOR RX HANDLER
+        function openDoctor(token) {
+            document.getElementById('dAppId').value = token;
+            new bootstrap.Modal(document.getElementById('docModal')).show();
+        }
+
+        function saveDoctorRx() {
+            const token = document.getElementById('dAppId').value;
+            const rx = document.getElementById('dRx').value || 'Tab. Paracetamol 650mg TDS';
+
+            updatePatientQueue(token, {
+                status: 'Sent to Pharmacy',
+                prescription: rx
+            });
+
+            bootstrap.Modal.getInstance(document.getElementById('docModal')).hide();
+            loadQueue();
+        }
+
+        // PHARMACY COMPLETION
+        function completePharmacy(token) {
+            updatePatientQueue(token, {
+                status: 'Completed & Dispensed'
+            });
+            alert(`✓ Token ${token}: Medicine dispensed & patient consultation cycle completed.`);
+            loadQueue();
+        }
+
+        function updatePatientQueue(token, updates) {
+            let queue = JSON.parse(localStorage.getItem("hospital_queue") || "[]");
+            queue = queue.map(p => {
+                if(p.token === token) {
+                    return Object.assign({}, p, updates);
+                }
+                return p;
+            });
+            localStorage.setItem("hospital_queue", JSON.stringify(queue));
+
+            fetch('/api/staff/update-status/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ token: token, ...updates })
+            }).catch(e => {});
+        }
+    </script>
+</body>
+</html>

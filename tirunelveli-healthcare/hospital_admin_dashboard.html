@@ -1,0 +1,83 @@
+{% extends "staff_base.html" %}
+{% block title %}Hospital Admin{% endblock %}
+{% block content %}
+<h2 id="hname">Hospital Overview</h2>
+<div class="muted" id="hloc"></div>
+<div class="cards" style="margin-top:10px">
+  <div class="card stat"><div class="n" id="s_pt">0</div><div class="l">Patients (all time)</div></div>
+  <div class="card stat warn"><div class="n" id="s_pd">0</div><div class="l">Patients today</div></div>
+  <div class="card stat ok"><div class="n" id="s_doc">0</div><div class="l">Doctors</div></div>
+  <div class="card stat"><div class="n" id="s_icu">0</div><div class="l">ICU beds</div></div>
+  <div class="card stat"><div class="n" id="s_bed">0</div><div class="l">General beds</div></div>
+  <div class="card stat"><div class="n" id="s_amb">0</div><div class="l">Ambulances</div></div>
+</div>
+<div class="grid2">
+  <div class="card"><b>Patients - last 7 days</b><div class="chartbox"><canvas id="cTrend"></canvas></div></div>
+  <div class="card"><b>Appointment status</b><div class="chartbox"><canvas id="cStatus"></canvas></div></div>
+  <div class="card"><b>Patients by department</b><div class="chartbox"><canvas id="cDept"></canvas></div></div>
+  <div class="card"><b>Busiest doctors</b><div class="chartbox"><canvas id="cDoc"></canvas></div></div>
+</div>
+
+<h2>Hospital details</h2>
+<div class="card"><div class="form-grid">
+  <div><label>ICU beds</label><input id="u_icu" type="number"></div><div><label>General beds</label><input id="u_bed" type="number"></div>
+  <div><label>Ambulances</label><input id="u_amb" type="number"></div><div><label>Contact number</label><input id="u_phone"></div>
+  <div><button class="btn g" onclick="saveHosp()">Save details</button></div></div></div>
+
+<h2>Doctors (add / delete / give access)</h2>
+<div class="card">
+  <div class="form-grid" style="margin-bottom:12px">
+    <div><label>Name</label><input id="a_name"></div>
+    <div><label>Department</label><select id="a_dept"><option>Cardiology</option><option>Orthopedics</option><option>General Medicine</option><option>Pediatrics</option><option>Dermatology</option></select></div>
+    <div><label>Qualification</label><input id="a_qual" placeholder="MBBS, MD"></div>
+    <div><label>Experience (yrs)</label><input id="a_exp" type="number"></div>
+    <div><label>Gender</label><select id="a_gender"><option>Male</option><option>Female</option></select></div>
+    <div><label>Login username (optional)</label><input id="a_user"></div>
+    <div><label>Login password (optional)</label><input id="a_pass"></div>
+    <div><button class="btn" onclick="addDoc()">+ Add doctor</button></div></div>
+  <div class="scroll"><table><thead><tr><th>Doctor</th><th>Department</th><th>Exp</th><th>Status</th><th>Login</th><th>Access</th><th></th></tr></thead><tbody id="docRows"></tbody></table></div>
+</div>
+
+<h2>Patient list</h2>
+<div class="card"><input id="pq" placeholder="Search patient / doctor / token" oninput="renderPatients()" style="max-width:300px;margin-bottom:8px">
+<div class="scroll"><table><thead><tr><th>Token</th><th>Patient</th><th>Phone</th><th>Doctor</th><th>Dept</th><th>Date</th><th>Slot</th><th>Status</th></tr></thead><tbody id="patRows"></tbody></table></div></div>
+
+<h2>Nurse / Reception logins</h2>
+<div class="card"><table id="staffTbl"></table></div>
+<div class="modal" id="credModal"><div class="box" style="max-width:420px"><h3>Doctor added</h3><p id="credTxt" style="margin:10px 0"></p><button class="btn" onclick="closeModal('credModal')">OK</button></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+let D=null;
+async function load(){
+  D=await api('/api/hosp-admin/dashboard/'); const h=D.hospital, t=D.stats.totals;
+  hname.textContent='🏥 '+h.name; hloc.textContent='📍 '+h.location;
+  s_pt.textContent=t.patients_total; s_pd.textContent=t.patients_today; s_doc.textContent=t.doctors; s_icu.textContent=t.icu; s_bed.textContent=t.beds; s_amb.textContent=t.ambulances;
+  if(document.activeElement.tagName!=='INPUT'){u_icu.value=h.icu;u_bed.value=h.beds;u_amb.value=h.ambulances;u_phone.value=h.phone;}
+  const S=D.stats;
+  chart('cTrend','line',S.trend.labels,[{label:'Patients',data:S.trend.values,borderColor:'#0284c7',backgroundColor:'rgba(2,132,199,.15)',fill:true,tension:.3}],{scales:{y:{beginAtZero:true,ticks:{precision:0}}}});
+  chart('cStatus','doughnut',S.status.labels,[{data:S.status.values,backgroundColor:PALETTE}]);
+  chart('cDept','bar',S.departments.labels,[{label:'Patients',data:S.departments.values,backgroundColor:PALETTE}],{scales:{y:{beginAtZero:true,ticks:{precision:0}}}});
+  chart('cDoc','bar',S.doctor_load.labels,[{label:'Patients',data:S.doctor_load.values,backgroundColor:'#16a34a'}],{indexAxis:'y',scales:{x:{beginAtZero:true,ticks:{precision:0}}}});
+  docRows.innerHTML=D.doctors.map(d=>`<tr><td><b>${esc(d.name)}</b><div class="muted">${esc(d.qualification)}</div></td><td>${esc(d.department)}</td><td>${d.experience} yrs</td><td>${pill(d.status)}</td>
+    <td class="muted">${esc(d.username||'-')}</td><td>${d.access?'<span class="pill p-Available">Granted</span>':'<span class="pill p-Cancelled">Revoked</span>'}
+    <button class="btn ${d.access?'o':'g'}" onclick="access(${d.id},${!d.access})">${d.access?'Revoke':'Grant'}</button></td>
+    <td><button class="btn r" onclick="delDoc(${d.id})">Delete</button></td></tr>`).join('');
+  staffTbl.innerHTML='<tr><th>Role</th><th>Name</th><th>Username</th></tr>'+D.staff.map(s=>`<tr><td>${s.role}</td><td>${esc(s.name)}</td><td>${esc(s.username)}</td></tr>`).join('');
+  renderPatients();
+}
+function renderPatients(){
+  const q=pq.value.toLowerCase();
+  patRows.innerHTML=D.patients.filter(p=>!q||(p.patient+p.doctor+p.token).toLowerCase().includes(q)).map(p=>`<tr><td>${esc(p.token)}</td><td>${esc(p.patient)} (${p.age})</td><td>${esc(p.phone)}</td><td>${esc(p.doctor)}</td><td>${esc(p.department)}</td><td>${p.date}</td><td>${esc(p.slot)}</td><td>${pill(p.status)}</td></tr>`).join('');
+}
+async function saveHosp(){ await api('/api/hosp-admin/update/',{icu:u_icu.value,beds:u_bed.value,ambulances:u_amb.value,phone:u_phone.value}); toast('Hospital details saved'); load(); }
+async function addDoc(){
+  const r=await api('/api/hosp-admin/doctor/add/',{name:a_name.value,department:a_dept.value,qualification:a_qual.value,experience:a_exp.value,gender:a_gender.value,username:a_user.value,password:a_pass.value});
+  credTxt.innerHTML=`Username: <b>${esc(r.username)}</b><br>Password: <b>${esc(r.password)}</b><br><span class="muted">Share these with the doctor.</span>`; openModal('credModal');
+  a_name.value=a_qual.value=a_exp.value=a_user.value=a_pass.value=''; load();
+}
+async function delDoc(id){ if(!confirm('Delete this doctor and their login?')) return; await api('/api/hosp-admin/doctor/delete/',{doctor_id:id}); toast('Doctor deleted'); load(); }
+async function access(id,grant){ await api('/api/hosp-admin/doctor/access/',{doctor_id:id,grant:grant}); toast(grant?'Access granted':'Access revoked'); load(); }
+load(); setInterval(load,30000);
+</script>
+{% endblock %}

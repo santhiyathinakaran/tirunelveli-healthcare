@@ -1,0 +1,2572 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>Admin Dashboard - Sugam Hospital</title>
+
+<style>
+
+/* =====================================================
+   BASIC
+===================================================== */
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:Arial,sans-serif;
+    background:#f4f8fb;
+    color:#222;
+}
+
+
+/* =====================================================
+   HEADER
+===================================================== */
+
+.header{
+
+    background:#0d6efd;
+    color:white;
+
+    padding:20px 5%;
+
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+
+    gap:20px;
+
+}
+
+.header h1{
+    font-size:26px;
+    margin-bottom:5px;
+}
+
+.header p{
+    font-size:14px;
+}
+
+.logout{
+
+    background:#dc3545;
+
+    color:white;
+
+    border:none;
+
+    padding:10px 18px;
+
+    border-radius:6px;
+
+    cursor:pointer;
+
+    font-size:14px;
+
+}
+
+.logout:hover{
+    background:#bb2d3b;
+}
+
+
+/* =====================================================
+   CONTAINER
+===================================================== */
+
+.container{
+
+    width:90%;
+
+    max-width:1200px;
+
+    margin:30px auto;
+
+}
+
+
+/* =====================================================
+   WELCOME
+===================================================== */
+
+.welcome{
+
+    background:white;
+
+    padding:25px;
+
+    border-radius:12px;
+
+    box-shadow:
+    0 4px 12px rgba(0,0,0,0.08);
+
+    margin-bottom:25px;
+
+}
+
+.welcome h2{
+
+    color:#0d6efd;
+
+    margin-bottom:10px;
+
+}
+
+.welcome p{
+
+    line-height:1.7;
+
+    margin-top:5px;
+
+}
+
+
+/* =====================================================
+   SUMMARY
+===================================================== */
+
+.summary{
+
+    display:grid;
+
+    grid-template-columns:
+    repeat(4,1fr);
+
+    gap:20px;
+
+    margin-bottom:30px;
+
+}
+
+.summary-card{
+
+    background:white;
+
+    padding:25px;
+
+    border-radius:12px;
+
+    text-align:center;
+
+    box-shadow:
+    0 4px 12px rgba(0,0,0,0.08);
+
+}
+
+.summary-card h3{
+
+    color:#555;
+
+    margin-bottom:12px;
+
+    font-size:16px;
+
+}
+
+.summary-number{
+
+    font-size:36px;
+
+    font-weight:bold;
+
+    color:#0d6efd;
+
+}
+
+
+/* =====================================================
+   ADD STAFF
+===================================================== */
+
+.add-section{
+
+    background:white;
+
+    padding:30px;
+
+    border-radius:12px;
+
+    box-shadow:
+    0 4px 12px rgba(0,0,0,0.08);
+
+    margin-bottom:30px;
+
+}
+
+.add-section h2{
+
+    color:#198754;
+
+    margin-bottom:25px;
+
+}
+
+.form-grid{
+
+    display:grid;
+
+    grid-template-columns:
+    repeat(2,1fr);
+
+    gap:18px;
+
+}
+
+.form-group{
+
+    display:flex;
+
+    flex-direction:column;
+
+}
+
+.form-group label{
+
+    font-weight:bold;
+
+    margin-bottom:7px;
+
+}
+
+.form-group input,
+.form-group select{
+
+    width:100%;
+
+    padding:11px;
+
+    border:1px solid #ccc;
+
+    border-radius:6px;
+
+    font-size:14px;
+
+}
+
+.form-group input:focus,
+.form-group select:focus{
+
+    outline:none;
+
+    border-color:#0d6efd;
+
+}
+
+.add-btn{
+
+    margin-top:20px;
+
+    background:#198754;
+
+    color:white;
+
+    border:none;
+
+    padding:12px 22px;
+
+    border-radius:6px;
+
+    cursor:pointer;
+
+    font-size:15px;
+
+    font-weight:bold;
+
+}
+
+.add-btn:hover{
+
+    background:#157347;
+
+}
+
+.error{
+
+    color:#dc3545;
+
+    margin-top:12px;
+
+    font-weight:bold;
+
+}
+
+.success{
+
+    color:#198754;
+
+    margin-top:12px;
+
+    font-weight:bold;
+
+}
+
+
+/* =====================================================
+   STAFF MANAGEMENT
+===================================================== */
+
+.staff-section{
+
+    background:white;
+
+    padding:30px;
+
+    border-radius:12px;
+
+    box-shadow:
+    0 4px 12px rgba(0,0,0,0.08);
+
+}
+
+.staff-section h2{
+
+    color:#0d6efd;
+
+    margin-bottom:20px;
+
+}
+
+
+/* =====================================================
+   FILTER
+===================================================== */
+
+.filter{
+
+    display:flex;
+
+    gap:15px;
+
+    margin-bottom:20px;
+
+    flex-wrap:wrap;
+
+}
+
+.filter input,
+.filter select{
+
+    padding:10px;
+
+    border:1px solid #ccc;
+
+    border-radius:6px;
+
+    font-size:14px;
+
+}
+
+.filter input{
+
+    flex:1;
+
+    min-width:220px;
+
+}
+
+
+/* =====================================================
+   TABLE
+===================================================== */
+
+.table-container{
+
+    overflow-x:auto;
+
+}
+
+table{
+
+    width:100%;
+
+    border-collapse:collapse;
+
+    min-width:1000px;
+
+}
+
+th,
+td{
+
+    padding:14px;
+
+    border-bottom:1px solid #ddd;
+
+    text-align:left;
+
+}
+
+th{
+
+    background:#e8f3ff;
+
+    color:#0d6efd;
+
+}
+
+tr:hover{
+
+    background:#f8fbff;
+
+}
+
+
+/* =====================================================
+   STATUS
+===================================================== */
+
+.status{
+
+    display:inline-block;
+
+    padding:6px 11px;
+
+    border-radius:20px;
+
+    font-size:12px;
+
+    font-weight:bold;
+
+}
+
+.status-pending{
+
+    background:#fff3cd;
+
+    color:#856404;
+
+}
+
+.status-approved{
+
+    background:#d1e7dd;
+
+    color:#0f5132;
+
+}
+
+.status-inactive{
+
+    background:#f8d7da;
+
+    color:#842029;
+
+}
+
+
+/* =====================================================
+   ROLE
+===================================================== */
+
+.role{
+
+    font-weight:bold;
+
+}
+
+.doctor-role{
+
+    color:#0d6efd;
+
+}
+
+.nurse-role{
+
+    color:#198754;
+
+}
+
+.receptionist-role{
+
+    color:#6f42c1;
+
+}
+
+
+/* =====================================================
+   ACTION BUTTONS
+===================================================== */
+
+.action-btn{
+
+    border:none;
+
+    padding:7px 11px;
+
+    border-radius:5px;
+
+    cursor:pointer;
+
+    margin:2px;
+
+    font-size:12px;
+
+    font-weight:bold;
+
+}
+
+.approve-btn{
+
+    background:#198754;
+
+    color:white;
+
+}
+
+.approve-btn:hover{
+
+    background:#157347;
+
+}
+
+.deactivate-btn{
+
+    background:#ffc107;
+
+    color:#212529;
+
+}
+
+.deactivate-btn:hover{
+
+    background:#e0a800;
+
+}
+
+.activate-btn{
+
+    background:#198754;
+
+    color:white;
+
+}
+
+.delete-btn{
+
+    background:#dc3545;
+
+    color:white;
+
+}
+
+.delete-btn:hover{
+
+    background:#bb2d3b;
+
+}
+
+.reject-btn{
+
+    background:#6c757d;
+
+    color:white;
+
+}
+
+.reject-btn:hover{
+
+    background:#5c636a;
+
+}
+
+
+/* =====================================================
+   EMPTY
+===================================================== */
+
+.empty{
+
+    text-align:center;
+
+    padding:35px;
+
+    color:#777;
+
+}
+
+
+/* =====================================================
+   INFORMATION BOX
+===================================================== */
+
+.info-box{
+
+    background:#e8f3ff;
+
+    border-left:5px solid #0d6efd;
+
+    padding:15px;
+
+    margin-bottom:25px;
+
+    border-radius:6px;
+
+    line-height:1.6;
+
+}
+
+
+/* =====================================================
+   FOOTER
+===================================================== */
+
+footer{
+
+    margin-top:40px;
+
+    background:#212529;
+
+    color:white;
+
+    text-align:center;
+
+    padding:20px;
+
+    line-height:1.7;
+
+}
+
+
+/* =====================================================
+   RESPONSIVE
+===================================================== */
+
+@media(max-width:900px){
+
+    .summary{
+
+        grid-template-columns:
+        repeat(2,1fr);
+
+    }
+
+}
+
+
+@media(max-width:700px){
+
+    .header{
+
+        flex-direction:column;
+
+        align-items:flex-start;
+
+    }
+
+    .logout{
+
+        width:100%;
+
+    }
+
+    .form-grid{
+
+        grid-template-columns:1fr;
+
+    }
+
+}
+
+
+@media(max-width:600px){
+
+    .container{
+
+        width:95%;
+
+    }
+
+    .summary{
+
+        grid-template-columns:1fr;
+
+    }
+
+    .add-section,
+    .staff-section,
+    .welcome{
+
+        padding:20px;
+
+    }
+
+    .filter{
+
+        flex-direction:column;
+
+    }
+
+    .filter input,
+    .filter select{
+
+        width:100%;
+
+    }
+
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<!-- =====================================================
+     HEADER
+===================================================== -->
+
+<header class="header">
+
+<div>
+
+<h1>
+🏥 Sugam Hospital
+</h1>
+
+<p>
+Admin Dashboard - Staff Management
+</p>
+
+</div>
+
+
+<button
+class="logout"
+onclick="logout()">
+
+🚪 Logout
+
+</button>
+
+</header>
+
+
+
+<!-- =====================================================
+     MAIN CONTAINER
+===================================================== -->
+
+<div class="container">
+
+
+<!-- =====================================================
+     WELCOME
+===================================================== -->
+
+<div class="welcome">
+
+<h2>
+👑 Welcome, Hospital Admin
+</h2>
+
+<p>
+Admin has complete control over hospital staff accounts.
+</p>
+
+<p>
+You can approve new staff, deactivate staff,
+activate staff again or permanently delete staff.
+</p>
+
+</div>
+
+
+
+<!-- =====================================================
+     INFORMATION
+===================================================== -->
+
+<div class="info-box">
+
+<strong>
+🔐 Staff Access Workflow:
+</strong>
+
+<br>
+
+New staff registration will first have
+<strong>Pending</strong> status.
+
+<br>
+
+Only after Admin approves the staff,
+they can login to the hospital system.
+
+<br>
+
+If a staff member leaves the hospital,
+Admin can delete their account.
+
+</div>
+
+
+
+<!-- =====================================================
+     SUMMARY
+===================================================== -->
+
+<div class="summary">
+
+
+<div class="summary-card">
+
+<h3>
+👨‍⚕️ Active Doctors
+</h3>
+
+<div
+class="summary-number"
+id="doctorCount">
+
+0
+
+</div>
+
+</div>
+
+
+<div class="summary-card">
+
+<h3>
+👩‍⚕️ Active Nurses
+</h3>
+
+<div
+class="summary-number"
+id="nurseCount">
+
+0
+
+</div>
+
+</div>
+
+
+<div class="summary-card">
+
+<h3>
+🧑‍💼 Active Receptionists
+</h3>
+
+<div
+class="summary-number"
+id="receptionistCount">
+
+0
+
+</div>
+
+</div>
+
+
+<div class="summary-card">
+
+<h3>
+⏳ Pending Staff
+</h3>
+
+<div
+class="summary-number"
+id="pendingCount">
+
+0
+
+</div>
+
+</div>
+
+
+</div>
+
+
+
+<!-- =====================================================
+     ADD STAFF BY ADMIN
+===================================================== -->
+
+<div class="add-section">
+
+<h2>
+➕ Add Staff Directly
+</h2>
+
+
+<form id="addStaffForm">
+
+
+<div class="form-grid">
+
+
+<!-- NAME -->
+
+<div class="form-group">
+
+<label>
+Full Name
+</label>
+
+<input
+type="text"
+id="staffNameInput"
+placeholder="Enter full name"
+required>
+
+</div>
+
+
+<!-- FATHER -->
+
+<div class="form-group">
+
+<label>
+Father's Name
+</label>
+
+<input
+type="text"
+id="staffFatherInput"
+placeholder="Enter father's name"
+required>
+
+</div>
+
+
+<!-- AGE -->
+
+<div class="form-group">
+
+<label>
+Age
+</label>
+
+<input
+type="number"
+id="staffAgeInput"
+min="18"
+max="70"
+placeholder="Enter age"
+required>
+
+</div>
+
+
+<!-- PLACE -->
+
+<div class="form-group">
+
+<label>
+Place
+</label>
+
+<input
+type="text"
+id="staffPlaceInput"
+placeholder="Enter place"
+required>
+
+</div>
+
+
+<!-- USERNAME -->
+
+<div class="form-group">
+
+<label>
+Username
+</label>
+
+<input
+type="text"
+id="staffUsernameInput"
+placeholder="Create username"
+required>
+
+</div>
+
+
+<!-- EMAIL -->
+
+<div class="form-group">
+
+<label>
+Email
+</label>
+
+<input
+type="email"
+id="staffEmailInput"
+placeholder="Enter email"
+required>
+
+</div>
+
+
+<!-- PHONE -->
+
+<div class="form-group">
+
+<label>
+Phone Number
+</label>
+
+<input
+type="tel"
+id="staffPhoneInput"
+placeholder="Enter phone number"
+required>
+
+</div>
+
+
+<!-- ROLE -->
+
+<div class="form-group">
+
+<label>
+Staff Role
+</label>
+
+<select
+id="staffRoleInput"
+required>
+
+<option value="">
+Select Role
+</option>
+
+<option value="Doctor">
+Doctor
+</option>
+
+<option value="Nurse">
+Nurse
+</option>
+
+<option value="Receptionist">
+Receptionist
+</option>
+
+</select>
+
+</div>
+
+
+<!-- QUALIFICATION -->
+
+<div class="form-group">
+
+<label>
+Qualification
+</label>
+
+<input
+type="text"
+id="staffQualificationInput"
+placeholder="Example: MBBS, MD">
+
+</div>
+
+
+<!-- EXPERIENCE -->
+
+<div class="form-group">
+
+<label>
+Experience
+</label>
+
+<input
+type="number"
+id="staffExperienceInput"
+min="0"
+placeholder="Years of experience">
+
+</div>
+
+
+<!-- DEPARTMENT -->
+
+<div class="form-group">
+
+<label>
+Department
+</label>
+
+<select
+id="staffDepartmentInput"
+required>
+
+<option value="">
+Select Department
+</option>
+
+<option value="General Medicine">
+General Medicine
+</option>
+
+<option value="Cardiology">
+Cardiology
+</option>
+
+<option value="Orthopedics">
+Orthopedics
+</option>
+
+<option value="Dermatology">
+Dermatology
+</option>
+
+<option value="Pediatrics">
+Pediatrics
+</option>
+
+<option value="ENT">
+ENT
+</option>
+
+<option value="Administration">
+Administration
+</option>
+
+</select>
+
+</div>
+
+
+<!-- PASSWORD -->
+
+<div class="form-group">
+
+<label>
+Password
+</label>
+
+<input
+type="password"
+id="staffPasswordInput"
+placeholder="Create password"
+required>
+
+</div>
+
+
+<!-- CONFIRM PASSWORD -->
+
+<div class="form-group">
+
+<label>
+Confirm Password
+</label>
+
+<input
+type="password"
+id="staffConfirmPasswordInput"
+placeholder="Confirm password"
+required>
+
+</div>
+
+
+</div>
+
+
+<button
+type="submit"
+class="add-btn">
+
+➕ Add Staff & Approve
+
+</button>
+
+
+<p
+class="error"
+id="addError">
+</p>
+
+
+<p
+class="success"
+id="addSuccess">
+</p>
+
+
+</form>
+
+</div>
+
+
+
+<!-- =====================================================
+     STAFF MANAGEMENT
+===================================================== -->
+
+<div class="staff-section">
+
+<h2>
+👥 Staff Management
+</h2>
+
+
+<!-- FILTER -->
+
+<div class="filter">
+
+
+<input
+type="text"
+id="searchStaff"
+placeholder="🔍 Search name or username">
+
+
+<select
+id="filterRole">
+
+<option value="All">
+All Roles
+</option>
+
+<option value="Doctor">
+Doctor
+</option>
+
+<option value="Nurse">
+Nurse
+</option>
+
+<option value="Receptionist">
+Receptionist
+</option>
+
+</select>
+
+
+<select
+id="filterStatus">
+
+<option value="All">
+All Status
+</option>
+
+<option value="Pending">
+Pending
+</option>
+
+<option value="Approved">
+Approved
+</option>
+
+<option value="Inactive">
+Inactive
+</option>
+
+</select>
+
+
+</div>
+
+
+
+<!-- TABLE -->
+
+<div class="table-container">
+
+<table>
+
+<thead>
+
+<tr>
+
+<th>
+Name
+</th>
+
+<th>
+Username
+</th>
+
+<th>
+Role
+</th>
+
+<th>
+Department
+</th>
+
+<th>
+Phone
+</th>
+
+<th>
+Status
+</th>
+
+<th>
+Action
+</th>
+
+</tr>
+
+</thead>
+
+
+<tbody
+id="staffTable">
+
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+
+</div>
+
+
+
+<!-- =====================================================
+     FOOTER
+===================================================== -->
+
+<footer>
+
+<p>
+© 2026 Sugam Hospital
+</p>
+
+<p>
+Digital Queue & Smart Appointment Management System
+</p>
+
+</footer>
+
+
+
+<!-- =====================================================
+     JAVASCRIPT
+===================================================== -->
+
+<script>
+
+
+/* =====================================================
+   GET STAFF LIST
+===================================================== */
+
+function getStaffList(){
+
+    return JSON.parse(
+        localStorage.getItem("staffList")
+    ) || [];
+
+}
+
+
+
+/* =====================================================
+   SAVE STAFF LIST
+===================================================== */
+
+function saveStaffList(staffList){
+
+    localStorage.setItem(
+        "staffList",
+        JSON.stringify(staffList)
+    );
+
+}
+
+
+
+/* =====================================================
+   ADD STAFF BY ADMIN
+===================================================== */
+
+document.getElementById("addStaffForm")
+.addEventListener(
+"submit",
+function(event){
+
+    event.preventDefault();
+
+
+    let name =
+    document.getElementById(
+        "staffNameInput"
+    ).value.trim();
+
+
+    let father =
+    document.getElementById(
+        "staffFatherInput"
+    ).value.trim();
+
+
+    let age =
+    document.getElementById(
+        "staffAgeInput"
+    ).value;
+
+
+    let place =
+    document.getElementById(
+        "staffPlaceInput"
+    ).value.trim();
+
+
+    let username =
+    document.getElementById(
+        "staffUsernameInput"
+    ).value.trim();
+
+
+    let email =
+    document.getElementById(
+        "staffEmailInput"
+    ).value.trim();
+
+
+    let phone =
+    document.getElementById(
+        "staffPhoneInput"
+    ).value.trim();
+
+
+    let role =
+    document.getElementById(
+        "staffRoleInput"
+    ).value;
+
+
+    let qualification =
+    document.getElementById(
+        "staffQualificationInput"
+    ).value.trim();
+
+
+    let experience =
+    document.getElementById(
+        "staffExperienceInput"
+    ).value;
+
+
+    let department =
+    document.getElementById(
+        "staffDepartmentInput"
+    ).value;
+
+
+    let password =
+    document.getElementById(
+        "staffPasswordInput"
+    ).value;
+
+
+    let confirmPassword =
+    document.getElementById(
+        "staffConfirmPasswordInput"
+    ).value;
+
+
+    let error =
+    document.getElementById(
+        "addError"
+    );
+
+
+    let success =
+    document.getElementById(
+        "addSuccess"
+    );
+
+
+    error.innerText="";
+    success.innerText="";
+
+
+    /* PASSWORD */
+
+    if(password.length < 6){
+
+        error.innerText =
+        "Password must contain at least 6 characters.";
+
+        return;
+
+    }
+
+
+    if(password !== confirmPassword){
+
+        error.innerText =
+        "Passwords do not match.";
+
+        return;
+
+    }
+
+
+    /* STAFF LIST */
+
+    let staffList =
+    getStaffList();
+
+
+    /* USERNAME CHECK */
+
+    let exists =
+    staffList.some(
+        function(staff){
+
+            return(
+                staff.username.toLowerCase()
+                ===
+                username.toLowerCase()
+            );
+
+        }
+    );
+
+
+    if(exists){
+
+        error.innerText =
+        "Username already exists.";
+
+        return;
+
+    }
+
+
+    /* CREATE STAFF */
+
+    let newStaff = {
+
+        id:Date.now(),
+
+        name:name,
+
+        father:father,
+
+        age:age,
+
+        place:place,
+
+        username:username,
+
+        email:email,
+
+        phone:phone,
+
+        role:role,
+
+        department:department,
+
+        qualification:qualification,
+
+        experience:experience,
+
+        password:password,
+
+        /* Admin-created staff is automatically approved */
+
+        status:"Approved"
+
+    };
+
+
+    /* SAVE */
+
+    staffList.push(newStaff);
+
+    saveStaffList(staffList);
+
+
+    /* =================================================
+       IF DOCTOR
+       ADD TO REGISTERED DOCTORS
+    ================================================= */
+
+    if(role === "Doctor"){
+
+        addDoctorToPublicList(newStaff);
+
+    }
+
+
+    success.innerText =
+    name +
+    " has been added successfully and approved.";
+
+
+    /* RESET FORM */
+
+    document.getElementById(
+        "addStaffForm"
+    ).reset();
+
+
+    displayStaff();
+
+
+    setTimeout(
+        function(){
+
+            success.innerText="";
+
+        },
+        3000
+    );
+
+});
+
+
+
+/* =====================================================
+   ADD DOCTOR TO PUBLIC DOCTOR LIST
+===================================================== */
+
+function addDoctorToPublicList(staff){
+
+    let doctors =
+    JSON.parse(
+        localStorage.getItem(
+            "registeredDoctors"
+        )
+    ) || [];
+
+
+    /* Check duplicate doctor */
+
+    let exists =
+    doctors.some(
+        function(doctor){
+
+            return(
+                doctor.name === staff.name
+            );
+
+        }
+    );
+
+
+    if(!exists){
+
+        doctors.push({
+
+            name:staff.name,
+
+            department:staff.department,
+
+            qualification:
+            staff.qualification,
+
+            experience:
+            staff.experience
+
+        });
+
+
+        localStorage.setItem(
+            "registeredDoctors",
+            JSON.stringify(doctors)
+        );
+
+    }
+
+}
+
+
+
+/* =====================================================
+   DISPLAY STAFF
+===================================================== */
+
+function displayStaff(){
+
+    let staffList =
+    getStaffList();
+
+
+    let table =
+    document.getElementById(
+        "staffTable"
+    );
+
+
+    let search =
+    document.getElementById(
+        "searchStaff"
+    ).value.toLowerCase();
+
+
+    let roleFilter =
+    document.getElementById(
+        "filterRole"
+    ).value;
+
+
+    let statusFilter =
+    document.getElementById(
+        "filterStatus"
+    ).value;
+
+
+    table.innerHTML="";
+
+
+    let filtered =
+    staffList.filter(
+        function(staff){
+
+            let name =
+            (staff.name || "")
+            .toLowerCase();
+
+
+            let username =
+            (staff.username || "")
+            .toLowerCase();
+
+
+            let role =
+            staff.role || "";
+
+
+            /*
+               Old staff without status
+               will be treated as Approved
+            */
+
+            let status =
+            staff.status || "Approved";
+
+
+            let searchMatch =
+            name.includes(search)
+            ||
+            username.includes(search);
+
+
+            let roleMatch =
+            roleFilter === "All"
+            ||
+            role === roleFilter;
+
+
+            let statusMatch =
+            statusFilter === "All"
+            ||
+            status === statusFilter;
+
+
+            return(
+                searchMatch
+                &&
+                roleMatch
+                &&
+                statusMatch
+            );
+
+        }
+    );
+
+
+    if(filtered.length === 0){
+
+        table.innerHTML = `
+
+        <tr>
+
+            <td
+            colspan="7"
+            class="empty">
+
+                No staff members found.
+
+            </td>
+
+        </tr>
+
+        `;
+
+        updateSummary();
+
+        return;
+
+    }
+
+
+    filtered.forEach(
+        function(staff){
+
+            let index =
+            staffList.indexOf(staff);
+
+
+            let status =
+            staff.status || "Approved";
+
+
+            let roleClass =
+            "";
+
+
+            if(staff.role === "Doctor"){
+
+                roleClass =
+                "doctor-role";
+
+            }
+
+            else if(staff.role === "Nurse"){
+
+                roleClass =
+                "nurse-role";
+
+            }
+
+            else if(
+                staff.role === "Receptionist"
+            ){
+
+                roleClass =
+                "receptionist-role";
+
+            }
+
+
+            let statusClass =
+            "status-approved";
+
+
+            if(status === "Pending"){
+
+                statusClass =
+                "status-pending";
+
+            }
+
+            else if(status === "Inactive"){
+
+                statusClass =
+                "status-inactive";
+
+            }
+
+
+            /* ACTIONS */
+
+            let actions="";
+
+
+            /* PENDING */
+
+            if(status === "Pending"){
+
+                actions += `
+
+                <button
+                class="action-btn approve-btn"
+                onclick="approveStaff(${index})">
+
+                    ✅ Approve
+
+                </button>
+
+
+                <button
+                class="action-btn reject-btn"
+                onclick="rejectStaff(${index})">
+
+                    ❌ Reject
+
+                </button>
+
+                `;
+
+            }
+
+
+            /* APPROVED */
+
+            else if(status === "Approved"){
+
+                actions += `
+
+                <button
+                class="action-btn deactivate-btn"
+                onclick="deactivateStaff(${index})">
+
+                    🔒 Deactivate
+
+                </button>
+
+                `;
+
+            }
+
+
+            /* INACTIVE */
+
+            else if(status === "Inactive"){
+
+                actions += `
+
+                <button
+                class="action-btn activate-btn"
+                onclick="activateStaff(${index})">
+
+                    🔓 Activate
+
+                </button>
+
+                `;
+
+            }
+
+
+            /* DELETE */
+
+            actions += `
+
+            <button
+            class="action-btn delete-btn"
+            onclick="deleteStaff(${index})">
+
+                🗑️ Delete
+
+            </button>
+
+            `;
+
+
+            table.innerHTML += `
+
+            <tr>
+
+                <td>
+                    ${staff.name || "-"}
+                </td>
+
+                <td>
+                    ${staff.username || "-"}
+                </td>
+
+                <td>
+
+                    <span
+                    class="role ${roleClass}">
+
+                        ${staff.role || "-"}
+
+                    </span>
+
+                </td>
+
+                <td>
+                    ${staff.department || "Not Available"}
+                </td>
+
+                <td>
+                    ${staff.phone || "-"}
+                </td>
+
+                <td>
+
+                    <span
+                    class="status ${statusClass}">
+
+                        ${status}
+
+                    </span>
+
+                </td>
+
+                <td>
+
+                    ${actions}
+
+                </td>
+
+            </tr>
+
+            `;
+
+        }
+    );
+
+
+    updateSummary();
+
+}
+
+
+
+/* =====================================================
+   APPROVE STAFF
+===================================================== */
+
+function approveStaff(index){
+
+    let staffList =
+    getStaffList();
+
+
+    let staff =
+    staffList[index];
+
+
+    if(!staff){
+
+        return;
+
+    }
+
+
+    let confirmAction =
+    confirm(
+        "Approve " +
+        staff.name +
+        " as " +
+        staff.role +
+        "?"
+    );
+
+
+    if(!confirmAction){
+
+        return;
+
+    }
+
+
+    staff.status =
+    "Approved";
+
+
+    saveStaffList(
+        staffList
+    );
+
+
+    /* =================================================
+       IF DOCTOR ADD TO PUBLIC LIST
+    ================================================= */
+
+    if(staff.role === "Doctor"){
+
+        addDoctorToPublicList(
+            staff
+        );
+
+    }
+
+
+    displayStaff();
+
+
+    alert(
+        staff.name +
+        " has been approved successfully."
+    );
+
+}
+
+
+
+/* =====================================================
+   REJECT STAFF
+===================================================== */
+
+function rejectStaff(index){
+
+    let staffList =
+    getStaffList();
+
+
+    let staff =
+    staffList[index];
+
+
+    if(!staff){
+
+        return;
+
+    }
+
+
+    let confirmAction =
+    confirm(
+        "Reject and delete " +
+        staff.name +
+        "'s registration?"
+    );
+
+
+    if(!confirmAction){
+
+        return;
+
+    }
+
+
+    staffList.splice(
+        index,
+        1
+    );
+
+
+    saveStaffList(
+        staffList
+    );
+
+
+    alert(
+        staff.name +
+        "'s registration has been rejected."
+    );
+
+
+    displayStaff();
+
+}
+
+
+
+/* =====================================================
+   DEACTIVATE STAFF
+===================================================== */
+
+function deactivateStaff(index){
+
+    let staffList =
+    getStaffList();
+
+
+    let staff =
+    staffList[index];
+
+
+    if(!staff){
+
+        return;
+
+    }
+
+
+    let confirmAction =
+    confirm(
+        "Deactivate " +
+        staff.name +
+        "?"
+    );
+
+
+    if(!confirmAction){
+
+        return;
+
+    }
+
+
+    staff.status =
+    "Inactive";
+
+
+    saveStaffList(
+        staffList
+    );
+
+
+    /*
+       If doctor is deactivated,
+       remove from public doctor list.
+    */
+
+    if(staff.role === "Doctor"){
+
+        removeDoctorFromPublicList(
+            staff.name
+        );
+
+    }
+
+
+    displayStaff();
+
+
+    alert(
+        staff.name +
+        " has been deactivated."
+    );
+
+}
+
+
+
+/* =====================================================
+   ACTIVATE STAFF
+===================================================== */
+
+function activateStaff(index){
+
+    let staffList =
+    getStaffList();
+
+
+    let staff =
+    staffList[index];
+
+
+    if(!staff){
+
+        return;
+
+    }
+
+
+    staff.status =
+    "Approved";
+
+
+    saveStaffList(
+        staffList
+    );
+
+
+    /*
+       If Doctor is activated,
+       add back to public doctor list.
+    */
+
+    if(staff.role === "Doctor"){
+
+        addDoctorToPublicList(
+            staff
+        );
+
+    }
+
+
+    displayStaff();
+
+
+    alert(
+        staff.name +
+        " has been activated."
+    );
+
+}
+
+
+
+/* =====================================================
+   DELETE STAFF
+===================================================== */
+
+function deleteStaff(index){
+
+    let staffList =
+    getStaffList();
+
+
+    let staff =
+    staffList[index];
+
+
+    if(!staff){
+
+        return;
+
+    }
+
+
+    let confirmAction =
+    confirm(
+        "Are you sure you want to permanently delete " +
+        staff.name +
+        "?"
+    );
+
+
+    if(!confirmAction){
+
+        return;
+
+    }
+
+
+    /* DELETE FROM STAFF LIST */
+
+    staffList.splice(
+        index,
+        1
+    );
+
+
+    saveStaffList(
+        staffList
+    );
+
+
+    /* =================================================
+       DELETE DOCTOR FROM PUBLIC LIST
+    ================================================= */
+
+    if(staff.role === "Doctor"){
+
+        removeDoctorFromPublicList(
+            staff.name
+        );
+
+    }
+
+
+    displayStaff();
+
+
+    alert(
+        staff.name +
+        " has been permanently deleted."
+    );
+
+}
+
+
+
+/* =====================================================
+   REMOVE DOCTOR FROM PUBLIC LIST
+===================================================== */
+
+function removeDoctorFromPublicList(
+    doctorName
+){
+
+    let doctors =
+    JSON.parse(
+        localStorage.getItem(
+            "registeredDoctors"
+        )
+    ) || [];
+
+
+    doctors =
+    doctors.filter(
+        function(doctor){
+
+            return(
+                doctor.name !== doctorName
+            );
+
+        }
+    );
+
+
+    localStorage.setItem(
+        "registeredDoctors",
+        JSON.stringify(doctors)
+    );
+
+}
+
+
+
+/* =====================================================
+   SUMMARY
+===================================================== */
+
+function updateSummary(){
+
+    let staffList =
+    getStaffList();
+
+
+    let activeDoctors =
+    staffList.filter(
+        function(staff){
+
+            return(
+                staff.role === "Doctor"
+                &&
+                (staff.status || "Approved")
+                ===
+                "Approved"
+            );
+
+        }
+    );
+
+
+    let activeNurses =
+    staffList.filter(
+        function(staff){
+
+            return(
+                staff.role === "Nurse"
+                &&
+                (staff.status || "Approved")
+                ===
+                "Approved"
+            );
+
+        }
+    );
+
+
+    let activeReceptionists =
+    staffList.filter(
+        function(staff){
+
+            return(
+                staff.role === "Receptionist"
+                &&
+                (staff.status || "Approved")
+                ===
+                "Approved"
+            );
+
+        }
+    );
+
+
+    let pending =
+    staffList.filter(
+        function(staff){
+
+            return(
+                staff.status === "Pending"
+            );
+
+        }
+    );
+
+
+    document.getElementById(
+        "doctorCount"
+    ).innerText =
+    activeDoctors.length;
+
+
+    document.getElementById(
+        "nurseCount"
+    ).innerText =
+    activeNurses.length;
+
+
+    document.getElementById(
+        "receptionistCount"
+    ).innerText =
+    activeReceptionists.length;
+
+
+    document.getElementById(
+        "pendingCount"
+    ).innerText =
+    pending.length;
+
+}
+
+
+
+/* =====================================================
+   SEARCH
+===================================================== */
+
+document.getElementById(
+    "searchStaff"
+)
+.addEventListener(
+"input",
+function(){
+
+    displayStaff();
+
+});
+
+
+
+/* =====================================================
+   ROLE FILTER
+===================================================== */
+
+document.getElementById(
+    "filterRole"
+)
+.addEventListener(
+"change",
+function(){
+
+    displayStaff();
+
+});
+
+
+
+/* =====================================================
+   STATUS FILTER
+===================================================== */
+
+document.getElementById(
+    "filterStatus"
+)
+.addEventListener(
+"change",
+function(){
+
+    displayStaff();
+
+});
+
+
+
+/* =====================================================
+   LOGOUT
+===================================================== */
+
+function logout(){
+
+    localStorage.removeItem(
+        "currentStaff"
+    );
+
+
+    window.location.href =
+    "hospital.html";
+
+}
+
+
+
+/* =====================================================
+   PAGE LOAD
+===================================================== */
+
+window.addEventListener(
+"load",
+function(){
+
+    displayStaff();
+
+});
+
+</script>
+
+
+</body>
+
+</html>

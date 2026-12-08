@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Appointment & UPI Payment</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; }
+        .container { max-width: 480px; margin: 20px auto; background: #ffffff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #1a5276; margin-bottom: 20px; }
+        label { font-weight: 600; font-size: 14px; color: #333; display: block; margin-top: 12px; }
+        input, select { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
+        .btn { width: 100%; padding: 12px; margin-top: 20px; background-color: #27ae60; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .btn:hover { background-color: #219150; }
+        #payment-section { display: none; text-align: center; margin-top: 25px; padding-top: 20px; border-top: 2px dashed #ddd; }
+        #qr-image { width: 210px; height: 210px; margin: 15px auto; border: 1px solid #eee; padding: 5px; border-radius: 8px; }
+        .token-box { display: none; margin-top: 20px; background: #e8f8f5; border: 1px solid #a3e4d7; padding: 15px; border-radius: 8px; text-align: center; }
+        .token-id { font-size: 24px; font-weight: bold; color: #117864; margin: 10px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Tirunelveli Healthcare Booking</h2>
+
+    <!-- படிவம்: நோயாளி விவரங்கள் -->
+    <div id="booking-form">
+        <label for="hospital">மருத்துவமனை (Hospital):</label>
+        <select id="hospital">
+            {% for h in hospitals %}
+                <option value="{{ h.id }}">{{ h.name }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="patient_name">நோயாளி பெயர் (Patient Name):</label>
+        <input type="text" id="patient_name" placeholder="Enter Full Name" required>
+
+        <label for="patient_phone">மொபைல் எண் (Phone Number):</label>
+        <input type="tel" id="patient_phone" placeholder="10-digit mobile number" required>
+
+        <label for="patient_age">வயது (Age):</label>
+        <input type="number" id="patient_age" value="25">
+
+        <label for="mode">பரிசோதனை முறை (Consultation Mode):</label>
+        <select id="mode">
+            <option value="instant">நேரடி டோக்கன் (Walk-in Token - ₹50)</option>
+            <option value="virtual">ஆன்லைன் வீடியோ கன்சல்டிங் (Virtual Telehealth - ₹250)</option>
+        </select>
+
+        <button class="btn" onclick="generateQR()">கட்டணம் செலுத்த தொடர்க (Proceed to Pay)</button>
+    </div>
+
+    <!-- பேமெண்ட் பிரிவு: டைனமிக் QR குறியீடு -->
+    <div id="payment-section">
+        <h3 style="color: #2c3e50; margin: 0;">Scan to Pay</h3>
+        <p style="color: #666; margin: 5px 0;">செலுத்த வேண்டிய தொகை: <strong id="display-amount" style="color: #e74c3c; font-size: 18px;">₹0</strong></p>
+        
+        <img id="qr-image" src="" alt="UPI QR Code">
+        
+        <p style="font-size: 12px; color: #7f8c8d;">Google Pay / PhonePe / Paytm ஆப் மூலம் ஸ்கேன் செய்து பணத்தை அனுப்பவும்.</p>
+
+        <label for="utr_number">UPI Reference / UTR Number (Optional):</label>
+        <input type="text" id="utr_number" placeholder="12-digit UTR number">
+
+        <button class="btn" onclick="submitPayment()">நான் பணம் செலுத்திவிட்டேன் (Confirm Payment)</button>
+    </div>
+
+    <!-- டோக்கன் விவரம் (வெற்றி பெற்றதும் தோன்றும்) -->
+    <div id="token-section" class="token-box">
+        <h3 style="color: #117864; margin: 0;">முன்பதிவு உறுதியானது!</h3>
+        <p style="margin: 5px 0;">உங்கள் மருத்துவமனை டோக்கன் எண்:</p>
+        <div class="token-id" id="res-token">---</div>
+        <p id="res-info" style="font-size: 14px; color: #333;"></p>
+    </div>
+</div>
+
+<script>
+    // உங்கள் உண்மையான UPI ID-ஐ இங்கே உள்ளிடவும்
+    const MY_UPI_ID = "7010182513@ptyes"; // எ.கா: 9876543210@okaxis அல்லது name@ybl
+    const PAYEE_NAME = "Tirunelveli Healthcare";
+
+    let currentAmount = 50;
+
+    function generateQR() {
+        const name = document.getElementById("patient_name").value.trim();
+        const phone = document.getElementById("patient_phone").value.trim();
+        const mode = document.getElementById("mode").value;
+
+        if (!name || !phone) {
+            alert("தயவுசெய்து பெயர் மற்றும் மொபைல் எண்ணை உள்ளிடவும்!");
+            return;
+        }
+
+        // விர்ச்சுவல் கன்சல்டிங் என்றால் ₹250, நேரில் என்றால் ₹50
+        currentAmount = (mode === "virtual") ? 250 : 50;
+        document.getElementById("display-amount").innerText = `₹${currentAmount}.00`;
+
+        // UPI டீப்-லிங்க் URL
+        const note = `Hospital_Fee_${phone}`;
+        const upiLink = `upi://pay?pa=${encodeURIComponent(MY_UPI_ID)}&pn=${encodeURIComponent(PAYEE_NAME)}&am=${currentAmount}&cu=INR&tn=${encodeURIComponent(note)}`;
+
+        // Dynamic QR Server API
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiLink)}`;
+        document.getElementById("qr-image").src = qrUrl;
+
+        document.getElementById("payment-section").style.display = "block";
+        document.getElementById("payment-section").scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function submitPayment() {
+        const payload = {
+            hospital_id: document.getElementById("hospital").value,
+            patient_name: document.getElementById("patient_name").value,
+            patient_phone: document.getElementById("patient_phone").value,
+            patient_age: document.getElementById("patient_age").value,
+            mode: document.getElementById("mode").value,
+            utr_number: document.getElementById("utr_number").value
+        };
+
+        fetch('/api/confirm-upi/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.status === "success") {
+                document.getElementById("booking-form").style.display = "none";
+                document.getElementById("payment-section").style.display = "none";
+                
+                document.getElementById("token-section").style.display = "block";
+                document.getElementById("res-token").innerText = data.token_id;
+                document.getElementById("res-info").innerHTML = `
+                    <strong>நோயாளி:</strong> ${data.patient_name}<br>
+                    <strong>மருத்துவமனை:</strong> ${data.hospital}<br>
+                    <strong>நிலை:</strong> கட்டணம் செலுத்தப்பட்டது (Paid)
+                `;
+            } else {
+                alert("Error: " + data.message);
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            alert("முன்பதிவு செய்வதில் பிழை ஏற்பட்டுள்ளது!");
+        });
+    }
+</script>
+
+</body>
+</html>

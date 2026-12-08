@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard - Sugam Hospital</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f8fb;
+        }
+
+        /* ================= HEADER ================= */
+        .header {
+            background-color: #0d6efd;
+            color: white;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            margin-bottom: 5px;
+        }
+
+        .logout {
+            background-color: #dc3545;
+            color: white;
+            padding: 10px 18px;
+            text-decoration: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .logout:hover {
+            background-color: #bb2d3b;
+        }
+
+        /* ================= CONTAINER ================= */
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 30px auto;
+        }
+
+        /* ================= WELCOME ================= */
+        .welcome {
+            background-color: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .welcome h2 {
+            color: #0d6efd;
+            margin-bottom: 10px;
+        }
+
+        .welcome p {
+            margin-top: 7px;
+        }
+
+        /* ================= CARDS ================= */
+        .cards {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            background-color: white;
+            flex: 1;
+            min-width: 200px;
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .card h3 {
+            margin-bottom: 12px;
+        }
+
+        .number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #0d6efd;
+        }
+
+        /* ================= PATIENT TABLE ================= */
+        .patients {
+            background-color: white;
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        .patients h2 {
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 14px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f1f5f9;
+        }
+
+        /* ================= STATUS TAGS ================= */
+        .waiting {
+            color: orange;
+            font-weight: bold;
+        }
+
+        .consulting {
+            color: #0d6efd;
+            font-weight: bold;
+        }
+
+        .completed {
+            color: green;
+            font-weight: bold;
+        }
+
+        /* ================= BUTTONS ================= */
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 5px;
+            background-color: #0d6efd;
+            color: white;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            background-color: #084298;
+        }
+
+        .btn-completed {
+            background-color: #198754;
+            cursor: not-allowed;
+        }
+
+        /* ================= NOTIFICATION ================= */
+        .notification {
+            background-color: white;
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .notification h2 {
+            margin-bottom: 10px;
+        }
+
+        .notification p {
+            margin-top: 12px;
+        }
+
+        @media (max-width: 700px) {
+            .header {
+                padding: 20px;
+            }
+            .header h1 {
+                font-size: 22px;
+            }
+            .container {
+                width: 95%;
+            }
+            .card {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- ================= HEADER ================= -->
+<header class="header">
+    <div>
+        <h1>Sugam Hospital</h1>
+        <p>Doctor Dashboard</p>
+    </div>
+    <a href="/login/" class="logout" onclick="logout()">Logout</a>
+</header>
+
+<!-- ================= MAIN ================= -->
+<div class="container">
+
+    <!-- ================= WELCOME ================= -->
+    <div class="welcome">
+        <h2>Welcome, <span id="doctorName">Dr. P.Santhiya</span> 👨‍⚕️</h2>
+        <p>Department: <strong id="doctorDepartment">Cardiology</strong></p>
+        <p>Manage today's real-time patient queue directly connected to MySQL.</p>
+    </div>
+
+    <!-- ================= SUMMARY CARDS ================= -->
+    <div class="cards">
+        <div class="card">
+            <h3>Today's Patients</h3>
+            <div class="number" id="totalPatients">0</div>
+        </div>
+        <div class="card">
+            <h3>Waiting</h3>
+            <div class="number" id="waitingCount">0</div>
+        </div>
+        <div class="card">
+            <h3>In Consultation</h3>
+            <div class="number" id="consultingCount">0</div>
+        </div>
+        <div class="card">
+            <h3>Completed</h3>
+            <div class="number" id="completedCount">0</div>
+        </div>
+    </div>
+
+    <!-- ================= PATIENT QUEUE ================= -->
+    <div class="patients">
+        <h2>Today's Live Patient Queue</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Token</th>
+                    <th>Patient Name</th>
+                    <th>Appointment Time</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="queueTableBody">
+                <tr>
+                    <td colspan="5" style="text-align:center;">Loading queue from database...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ================= NOTIFICATIONS ================= -->
+    <div class="notification">
+        <h2>🔔 Queue Alerts</h2>
+        <p id="waitingNotification">• Checking current waiting status...</p>
+        <p id="nextPatient">• Next patient will be alerted here.</p>
+    </div>
+
+</div>
+
+<!-- ================= JAVASCRIPT CONNECTED TO DJANGO ================= -->
+<script>
+const DOCTOR_ID = 1; // Default doctor ID or fetch dynamically
+const API_BASE = "/api"; // Django REST Framework endpoint
+
+async function loadQueue() {
+    try {
+        const response = await fetch(`${API_BASE}/doctor-queue/${DOCTOR_ID}/`);
+        const queue = await response.json();
+
+        const tbody = document.getElementById("queueTableBody");
+        tbody.innerHTML = "";
+
+        if (queue.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">No tokens registered for today yet.</td></tr>`;
+            document.getElementById("waitingNotification").innerText = "• No patients currently waiting.";
+            document.getElementById("nextPatient").innerText = "• Queue is clear.";
+            return;
+        }
+
+        let waiting = 0;
+        let consulting = 0;
+        let completed = 0;
+        let nextPatientFound = false;
+
+        queue.forEach(item => {
+            if (item.status === 'waiting') {
+                waiting++;
+                if (!nextPatientFound) {
+                    document.getElementById("nextPatient").innerText = `• Patient ${item.patient_name} (${item.token_number}) is next in line.`;
+                    nextPatientFound = true;
+                }
+            }
+            if (item.status === 'consulting') consulting++;
+            if (item.status === 'completed') completed++;
+
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                <td><strong>${item.token_number}</strong></td>
+                <td>${item.patient_name}</td>
+                <td>${item.time || 'Today'}</td>
+                <td class="${item.status}">${item.status.toUpperCase()}</td>
+                <td>
+                    ${item.status === 'waiting' ? 
+                        `<button class="btn" onclick="updateTokenStatus(${item.id}, 'consulting')">Start Consultation</button>` : 
+                      item.status === 'consulting' ? 
+                        `<button class="btn" style="background-color:#198754;" onclick="updateTokenStatus(${item.id}, 'completed')">Complete</button>` : 
+                        `<button class="btn btn-completed" disabled>Finished</button>`}
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+
+        document.getElementById("totalPatients").innerText = queue.length;
+        document.getElementById("waitingCount").innerText = waiting;
+        document.getElementById("consultingCount").innerText = consulting;
+        document.getElementById("completedCount").innerText = completed;
+        document.getElementById("waitingNotification").innerText = `• ${waiting} patient(s) currently waiting in queue.`;
+
+    } catch (error) {
+        console.error("Error fetching queue:", error);
+    }
+}
+
+async function updateTokenStatus(tokenId, newStatus) {
+    try {
+        const response = await fetch(`${API_BASE}/token-status/${tokenId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ status: newStatus })
+        });
+
+        if (response.ok) {
+            loadQueue(); // Refresh the table dynamically without page reload
+        }
+    } catch (error) {
+        console.error("Failed to update status:", error);
+    }
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function logout() {
+    localStorage.clear();
+}
+
+window.onload = loadQueue;
+</script>
+
+</body>
+</html>

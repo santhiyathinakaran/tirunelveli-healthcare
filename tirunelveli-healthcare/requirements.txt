@@ -1,6 +1,3 @@
-Django>=4.2,<7.0
-python-dotenv>=1.0
-gunicorn>=21.2
-whitenoise>=6.6
-# Only needed if you set DB_ENGINE=mysql in .env:
-# mysqlclient>=2.2
+Django>=5.0
+django-cors-headers>=4.3
+# mysqlclient   # only if you set USE_MYSQL=1

@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Sugam Hospital | Staff Portal</title>
+
+<style>
+
+/* ================= BASIC ================= */
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:Arial,sans-serif;
+    background:#f4f8fb;
+    color:#222;
+}
+
+/* ================= HEADER ================= */
+
+.header{
+    background:#0d6efd;
+    color:white;
+    padding:20px 5%;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.header h1{
+    font-size:28px;
+}
+
+.header p{
+    font-size:13px;
+    margin-top:5px;
+}
+
+.home-btn{
+    background:#198754;
+    color:white;
+    text-decoration:none;
+    padding:10px 18px;
+    border-radius:6px;
+}
+
+/* ================= CONTAINER ================= */
+
+.container{
+    width:90%;
+    max-width:1100px;
+    margin:40px auto;
+}
+
+/* ================= LOGIN / REGISTER ================= */
+
+.auth-box{
+    background:white;
+    width:100%;
+    max-width:500px;
+    margin:30px auto;
+    padding:30px;
+    border-radius:12px;
+    box-shadow:0 4px 15px rgba(0,0,0,0.1);
+}
+
+.auth-box h2{
+    text-align:center;
+    color:#0d6efd;
+    margin-bottom:25px;
+}
+
+.form-group{
+    margin-bottom:17px;
+}
+
+.form-group label{
+    display:block;
+    font-weight:bold;
+    margin-bottom:7px;
+}
+
+.form-group input,
+.form-group select{
+    width:100%;
+    padding:11px;
+    border:1px solid #ccc;
+    border-radius:6px;
+    font-size:15px;
+}
+
+.btn{
+    width:100%;
+    padding:12px;
+    border:none;
+    background:#0d6efd;
+    color:white;
+    border-radius:6px;
+    font-size:16px;
+    cursor:pointer;
+}
+
+.btn:hover{
+    background:#084298;
+}
+
+.switch{
+    text-align:center;
+    margin-top:18px;
+}
+
+.switch a{
+    color:#0d6efd;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.error{
+    color:red;
+    text-align:center;
+    margin-top:12px;
+}
+
+.success{
+    color:green;
+    text-align:center;
+    margin-top:12px;
+}
+
+/* ================= DASHBOARD ================= */
+
+.dashboard{
+    display:none;
+}
+
+/* ================= WELCOME ================= */
+
+.welcome{
+    background:white;
+    padding:30px;
+    border-radius:12px;
+    box-shadow:0 3px 12px rgba(0,0,0,0.08);
+    margin-bottom:25px;
+}
+
+.welcome h2{
+    color:#0d6efd;
+    margin-bottom:12px;
+}
+
+.welcome p{
+    line-height:1.7;
+}
+
+/* ================= STAFF INFORMATION ================= */
+
+.staff-info{
+    display:flex;
+    flex-wrap:wrap;
+    gap:15px;
+    margin-top:20px;
+}
+
+.info-box{
+    flex:1;
+    min-width:180px;
+    background:#e8f3ff;
+    padding:18px;
+    border-radius:8px;
+}
+
+.info-box h4{
+    color:#0d6efd;
+    margin-bottom:8px;
+}
+
+/* ================= DASHBOARD GRID ================= */
+
+.dashboard-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:20px;
+}
+
+.card{
+    background:white;
+    padding:25px;
+    border-radius:12px;
+    box-shadow:0 3px 12px rgba(0,0,0,0.08);
+}
+
+.card h3{
+    color:#0d6efd;
+    margin-bottom:15px;
+}
+
+.card ul{
+    padding-left:20px;
+}
+
+.card li{
+    margin-bottom:10px;
+    line-height:1.5;
+}
+
+/* ================= APPOINTMENTS ================= */
+
+.appointment{
+    background:#f4f8fb;
+    padding:12px;
+    margin-bottom:10px;
+    border-left:4px solid #0d6efd;
+    border-radius:5px;
+}
+
+.appointment strong{
+    color:#0d6efd;
+}
+
+/* ================= QUEUE ================= */
+
+.queue-number{
+    text-align:center;
+    font-size:48px;
+    font-weight:bold;
+    color:#0d6efd;
+    margin:15px;
+}
+
+.queue-text{
+    text-align:center;
+    margin:8px;
+}
+
+/* ================= NOTIFICATION ================= */
+
+.notification{
+    background:#fff3cd;
+    padding:12px;
+    margin-bottom:10px;
+    border-left:4px solid #ffc107;
+    border-radius:5px;
+}
+
+/* ================= LOGOUT ================= */
+
+.logout-btn{
+    background:#dc3545;
+    margin-top:25px;
+}
+
+.logout-btn:hover{
+    background:#bb2d3b;
+}
+
+/* ================= FOOTER ================= */
+
+footer{
+    background:#212529;
+    color:white;
+    text-align:center;
+    padding:20px;
+    margin-top:50px;
+    line-height:1.7;
+}
+
+/* ================= RESPONSIVE ================= */
+
+@media(max-width:700px){
+
+    .header{
+        flex-direction:column;
+        text-align:center;
+        gap:15px;
+    }
+
+    .dashboard-grid{
+        grid-template-columns:1fr;
+    }
+
+    .staff-info{
+        flex-direction:column;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+
+<!-- ==================================================
+     HEADER
+================================================== -->
+
+<header class="header">
+
+<div>
+
+<h1>🏥 Sugam Hospital</h1>
+
+<p>
+Digital Queue & Smart Appointment Management System
+</p>
+
+</div>
+
+<a href="hospital.html" class="home-btn">
+Home
+</a>
+
+</header>
+
+
+<!-- ==================================================
+     MAIN CONTAINER
+================================================== -->
+
+<div class="container">
+
+
+<!-- ==================================================
+     STAFF LOGIN
+================================================== -->
+
+<div class="auth-box" id="loginBox">
+
+<h2>🔐 Staff Login</h2>
+
+<form id="loginForm">
+
+<div class="form-group">
+
+<label>Username</label>
+
+<input
+type="text"
+id="loginUsername"
+placeholder="Enter username"
+required>
+
+</div>
+
+
+<div class="form-group">
+
+<label>Password</label>
+
+<input
+type="password"
+id="loginPassword"
+placeholder="Enter password"
+required>
+
+</div>
+
+
+<button
+type="submit"
+class="btn">
+
+Login
+
+</button>
+
+<p
+class="error"
+id="loginError">
+</p>
+
+</form>
+
+
+<div class="switch">
+
+New Staff?
+
+<a onclick="showRegister()">
+Register Here
+</a>
+
+</div>
+
+</div>
+
+
+
+<!-- ==================================================
+     STAFF REGISTRATION
+================================================== -->
+
+<div
+class="auth-box"
+id="registerBox"
+style="display:none;">
+
+<h2>📝 New Staff Registration</h2>
+
+
+<form id="registerForm">
+
+
+<!-- NAME -->
+
+<div class="form-group">
+
+<label>Full Name</label>
+
+<input
+type="text"
+id="regName"
+placeholder="Enter your full name"
+required>
+
+</div>
+
+
+<!-- FATHER NAME -->
+
+<div class="form-group">
+
+<label>Father's Name</label>
+
+<input
+type="text"
+id="regFather"
+placeholder="Enter father's name"
+required>
+
+</div>
+
+
+<!-- AGE -->
+
+<div class="form-group">
+
+<label>Age</label>
+
+<input
+type="number"
+id="regAge"
+placeholder="Enter age"
+min="18"
+max="70"
+required>
+
+</div>
+
+
+<!-- PLACE -->
+
+<div class="form-group">
+
+<label>Place</label>
+
+<input
+type="text"
+id="regPlace"
+placeholder="Enter your place"
+required>
+
+</div>
+
+
+<!-- USERNAME -->
+
+<div class="form-group">
+
+<label>Username</label>
+
+<input
+type="text"
+id="regUsername"
+placeholder="Create username"
+required>
+
+</div>
+
+
+<!-- EMAIL -->
+
+<div class="form-group">
+
+<label>Email</label>
+
+<input
+type="email"
+id="regEmail"
+placeholder="Enter email"
+required>
+
+</div>
+
+
+<!-- PHONE -->
+
+<div class="form-group">
+
+<label>Phone Number</label>
+
+<input
+type="tel"
+id="regPhone"
+placeholder="Enter phone number"
+required>
+
+</div>
+
+
+<!-- ROLE -->
+
+<div class="form-group">
+
+<label>Staff Role</label>
+
+<select id="regRole" required>
+
+<option value="">
+Select Staff Role
+</option>
+
+<option value="Doctor">
+Doctor
+</option>
+
+<option value="Nurse">
+Nurse
+</option>
+
+<option value="Receptionist">
+Receptionist
+</option>
+
+<option value="Other Staff">
+Other Staff
+</option>
+
+</select>
+
+</div>
+
+
+<!-- DEPARTMENT -->
+
+<div class="form-group">
+
+<label>Department</label>
+
+<select id="regDepartment" required>
+
+<option value="">
+Select Department
+</option>
+
+<option>
+General Medicine
+</option>
+
+<option>
+Cardiology
+</option>
+
+<option>
+Dermatology
+</option>
+
+<option>
+Orthopedics
+</option>
+
+<option>
+ENT
+</option>
+
+<option>
+Pediatrics
+</option>
+
+<option>
+Administration
+</option>
+
+</select>
+
+</div>
+
+
+<!-- PASSWORD -->
+
+<div class="form-group">
+
+<label>Password</label>
+
+<input
+type="password"
+id="regPassword"
+placeholder="Create password"
+required>
+
+</div>
+
+
+<!-- CONFIRM PASSWORD -->
+
+<div class="form-group">
+
+<label>Confirm Password</label>
+
+<input
+type="password"
+id="regConfirmPassword"
+placeholder="Confirm password"
+required>
+
+</div>
+
+
+<button
+type="submit"
+class="btn">
+
+Register & Continue
+
+</button>
+
+
+<p
+class="error"
+id="registerError">
+</p>
+
+
+<p
+class="success"
+id="registerSuccess">
+</p>
+
+
+</form>
+
+
+<div class="switch">
+
+Already Registered?
+
+<a onclick="showLogin()">
+Login Here
+</a>
+
+</div>
+
+</div>
+
+
+
+<!-- ==================================================
+     STAFF DASHBOARD
+================================================== -->
+
+<div
+class="dashboard"
+id="dashboard">
+
+
+<!-- ================= WELCOME ================= -->
+
+<div class="welcome">
+
+<h2 id="welcomeMessage">
+Welcome to Sugam Hospital
+</h2>
+
+
+<p>
+
+We are happy to have you as a member of our
+healthcare team. Have a productive day and
+provide the best possible care to our patients.
+
+</p>
+
+
+<!-- STAFF DETAILS -->
+
+<div class="staff-info">
+
+
+<div class="info-box">
+
+<h4>👤 Staff Name</h4>
+
+<p id="staffName">
+</p>
+
+</div>
+
+
+<div class="info-box">
+
+<h4>👨‍👩‍👧 Father's Name</h4>
+
+<p id="staffFather">
+</p>
+
+</div>
+
+
+<div class="info-box">
+
+<h4>🎂 Age</h4>
+
+<p id="staffAge">
+</p>
+
+</div>
+
+
+<div class="info-box">
+
+<h4>📍 Place</h4>
+
+<p id="staffPlace">
+</p>
+
+</div>
+
+
+<div class="info-box">
+
+<h4>💼 Role</h4>
+
+<p id="staffRole">
+</p>
+
+</div>
+
+
+<div class="info-box">
+
+<h4>🏥 Department</h4>
+
+<p id="staffDepartment">
+</p>
+
+</div>
+
+
+<div class="info-box">
+
+<h4>📅 Today</h4>
+
+<p id="todayDate">
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<!-- ==================================================
+     DASHBOARD CARDS
+================================================== -->
+
+<div class="dashboard-grid">
+
+
+<!-- ================= TODAY'S WORK ================= -->
+
+<div class="card">
+
+<h3>
+📋 Today's Work
+</h3>
+
+<ul id="workList">
+</ul>
+
+</div>
+
+
+
+<!-- ================= APPOINTMENTS ================= -->
+
+<div class="card">
+
+<h3>
+📅 Today's Appointments
+</h3>
+
+
+<div class="appointment">
+
+<strong>
+10:00 AM
+</strong>
+
+<br>
+
+Patient: Arun
+
+<br>
+
+General Medicine
+
+</div>
+
+
+<div class="appointment">
+
+<strong>
+11:00 AM
+</strong>
+
+<br>
+
+Patient: Meena
+
+<br>
+
+Cardiology
+
+</div>
+
+
+<div class="appointment">
+
+<strong>
+12:30 PM
+</strong>
+
+<br>
+
+Patient: Ravi
+
+<br>
+
+Orthopedics
+
+</div>
+
+</div>
+
+
+
+<!-- ================= PATIENT QUEUE ================= -->
+
+<div class="card">
+
+<h3>
+🎟️ Patient Queue
+</h3>
+
+
+<div class="queue-number">
+12
+</div>
+
+
+<p class="queue-text">
+Current Patient Token
+</p>
+
+
+<p class="queue-text">
+Patients Waiting: 5
+</p>
+
+</div>
+
+
+
+<!-- ================= NOTIFICATIONS ================= -->
+
+<div class="card">
+
+<h3>
+🔔 Notifications
+</h3>
+
+
+<div class="notification">
+
+New appointment has been scheduled.
+
+</div>
+
+
+<div class="notification">
+
+Please check today's patient queue.
+
+</div>
+
+
+<div class="notification">
+
+Hospital staff meeting at 4:00 PM.
+
+</div>
+
+</div>
+
+
+</div>
+
+
+<!-- ================= LOGOUT ================= -->
+
+<button
+class="btn logout-btn"
+onclick="logout()">
+
+🚪 Logout
+
+</button>
+
+
+</div>
+
+</div>
+
+
+
+<!-- ==================================================
+     FOOTER
+================================================== -->
+
+<footer>
+
+<p>
+© 2026 Sugam Hospital
+</p>
+
+<p>
+Digital Queue & Smart Appointment Management System
+</p>
+
+</footer>
+
+
+
+<script>
+
+/* =====================================================
+   SHOW REGISTER
+===================================================== */
+
+function showRegister(){
+
+    document.getElementById("loginBox").style.display =
+        "none";
+
+    document.getElementById("registerBox").style.display =
+        "block";
+
+}
+
+
+/* =====================================================
+   SHOW LOGIN
+===================================================== */
+
+function showLogin(){
+
+    document.getElementById("registerBox").style.display =
+        "none";
+
+    document.getElementById("loginBox").style.display =
+        "block";
+
+}
+
+
+/* =====================================================
+   STAFF REGISTRATION
+===================================================== */
+
+document
+.getElementById("registerForm")
+.addEventListener(
+"submit",
+function(event){
+
+    event.preventDefault();
+
+
+    /* GET VALUES */
+
+    let name =
+        document.getElementById("regName").value.trim();
+
+
+    let father =
+        document.getElementById("regFather").value.trim();
+
+
+    let age =
+        document.getElementById("regAge").value;
+
+
+    let place =
+        document.getElementById("regPlace").value.trim();
+
+
+    let username =
+        document.getElementById("regUsername").value.trim();
+
+
+    let email =
+        document.getElementById("regEmail").value.trim();
+
+
+    let phone =
+        document.getElementById("regPhone").value.trim();
+
+
+    let role =
+        document.getElementById("regRole").value;
+
+
+    let department =
+        document.getElementById("regDepartment").value;
+
+
+    let password =
+        document.getElementById("regPassword").value;
+
+
+    let confirmPassword =
+        document.getElementById(
+            "regConfirmPassword"
+        ).value;
+
+
+    let error =
+        document.getElementById(
+            "registerError"
+        );
+
+
+    let success =
+        document.getElementById(
+            "registerSuccess"
+        );
+
+
+    error.innerText = "";
+
+    success.innerText = "";
+
+
+    /* =================================================
+       CHECK PASSWORD
+    ================================================= */
+
+    if(password !== confirmPassword){
+
+        error.innerText =
+            "Passwords do not match.";
+
+        return;
+
+    }
+
+
+    /* =================================================
+       PASSWORD LENGTH
+    ================================================= */
+
+    if(password.length < 6){
+
+        error.innerText =
+            "Password must contain at least 6 characters.";
+
+        return;
+
+    }
+
+
+    /* =================================================
+       GET EXISTING STAFF
+    ================================================= */
+
+    let staffList =
+        JSON.parse(
+            localStorage.getItem("staffList")
+        ) || [];
+
+
+    /* =================================================
+       CHECK USERNAME
+    ================================================= */
+
+    let existingStaff =
+        staffList.find(
+            function(staff){
+
+                return staff.username === username;
+
+            }
+        );
+
+
+    if(existingStaff){
+
+        error.innerText =
+            "Username already exists.";
+
+        return;
+
+    }
+
+
+    /* =================================================
+       CREATE NEW STAFF
+    ================================================= */
+
+    let newStaff = {
+
+        name:name,
+
+        father:father,
+
+        age:age,
+
+        place:place,
+
+        username:username,
+
+        email:email,
+
+        phone:phone,
+
+        role:role,
+
+        department:department,
+
+        password:password
+
+    };
+
+
+    /* =================================================
+       SAVE STAFF
+    ================================================= */
+
+    staffList.push(newStaff);
+
+
+    localStorage.setItem(
+        "staffList",
+        JSON.stringify(staffList)
+    );
+
+
+    /* =================================================
+       SAVE CURRENT STAFF
+    ================================================= */
+
+    localStorage.setItem(
+        "currentStaff",
+        JSON.stringify(newStaff)
+    );
+
+
+    /* =================================================
+       SUCCESS MESSAGE
+    ================================================= */
+
+    success.innerText =
+        "Registration successful! Welcome to Sugam Hospital.";
+
+
+    /* =================================================
+       OPEN DASHBOARD
+       DIRECTLY AFTER REGISTRATION
+    ================================================= */
+
+    setTimeout(
+        function(){
+
+            openDashboard(newStaff);
+
+        },
+        800
+    );
+
+});
+
+
+/* =====================================================
+   STAFF LOGIN
+===================================================== */
+
+document
+.getElementById("loginForm")
+.addEventListener(
+"submit",
+function(event){
+
+    event.preventDefault();
+
+
+    let username =
+        document.getElementById(
+            "loginUsername"
+        ).value.trim();
+
+
+    let password =
+        document.getElementById(
+            "loginPassword"
+        ).value;
+
+
+    let error =
+        document.getElementById(
+            "loginError"
+        );
+
+
+    error.innerText = "";
+
+
+    /* GET STAFF */
+
+    let staffList =
+        JSON.parse(
+            localStorage.getItem("staffList")
+        ) || [];
+
+
+    /* FIND STAFF */
+
+    let staff =
+        staffList.find(
+            function(person){
+
+                return(
+                    person.username === username &&
+                    person.password === password
+                );
+
+            }
+        );
+
+
+    if(!staff){
+
+        error.innerText =
+            "Invalid username or password.";
+
+        return;
+
+    }
+
+
+    /* SAVE CURRENT STAFF */
+
+    localStorage.setItem(
+        "currentStaff",
+        JSON.stringify(staff)
+    );
+
+
+    /* OPEN DASHBOARD */
+
+    openDashboard(staff);
+
+});
+
+
+/* =====================================================
+   OPEN DASHBOARD
+===================================================== */
+
+function openDashboard(staff){
+
+    /* HIDE LOGIN */
+
+    document.getElementById(
+        "loginBox"
+    ).style.display = "none";
+
+
+    /* HIDE REGISTER */
+
+    document.getElementById(
+        "registerBox"
+    ).style.display = "none";
+
+
+    /* SHOW DASHBOARD */
+
+    document.getElementById(
+        "dashboard"
+    ).style.display = "block";
+
+
+    /* =================================================
+       STAFF INFORMATION
+    ================================================= */
+
+    document.getElementById(
+        "welcomeMessage"
+    ).innerText =
+        "👋 Welcome, " + staff.name + "!";
+
+
+    document.getElementById(
+        "staffName"
+    ).innerText =
+        staff.name;
+
+
+    document.getElementById(
+        "staffFather"
+    ).innerText =
+        staff.father;
+
+
+    document.getElementById(
+        "staffAge"
+    ).innerText =
+        staff.age;
+
+
+    document.getElementById(
+        "staffPlace"
+    ).innerText =
+        staff.place;
+
+
+    document.getElementById(
+        "staffRole"
+    ).innerText =
+        staff.role;
+
+
+    document.getElementById(
+        "staffDepartment"
+    ).innerText =
+        staff.department;
+
+
+    /* =================================================
+       TODAY'S DATE
+    ================================================= */
+
+    let today =
+        new Date();
+
+
+    let formattedDate =
+        today.toLocaleDateString(
+            "en-IN",
+            {
+                day:"2-digit",
+                month:"long",
+                year:"numeric"
+            }
+        );
+
+
+    document.getElementById(
+        "todayDate"
+    ).innerText =
+        formattedDate;
+
+
+    /* =================================================
+       ROLE BASED WORK
+    ================================================= */
+
+    let workList =
+        document.getElementById(
+            "workList"
+        );
+
+
+    workList.innerHTML = "";
+
+
+    let works = [];
+
+
+    /* ================= DOCTOR ================= */
+
+    if(staff.role === "Doctor"){
+
+        works = [
+
+            "Review today's appointments",
+
+            "Consult patients",
+
+            "Review patient medical reports",
+
+            "Update patient records",
+
+            "Update treatment status",
+
+            "Check patient queue"
+
+        ];
+
+    }
+
+
+    /* ================= NURSE ================= */
+
+    else if(staff.role === "Nurse"){
+
+        works = [
+
+            "Check today's patient queue",
+
+            "Assist doctors during consultation",
+
+            "Monitor assigned patients",
+
+            "Update patient status",
+
+            "Check ward requirements",
+
+            "Prepare patients for consultation"
+
+        ];
+
+    }
+
+
+    /* ================= RECEPTIONIST ================= */
+
+    else if(staff.role === "Receptionist"){
+
+        works = [
+
+            "Check today's appointments",
+
+            "Register new patients",
+
+            "Manage appointment bookings",
+
+            "Manage patient tokens",
+
+            "Guide patients to departments",
+
+            "Check the waiting queue"
+
+        ];
+
+    }
+
+
+    /* ================= OTHER STAFF ================= */
+
+    else{
+
+        works = [
+
+            "Check today's assigned tasks",
+
+            "Review hospital notifications",
+
+            "Assist the hospital team",
+
+            "Update assigned work",
+
+            "Check department requirements",
+
+            "Report completed tasks"
+
+        ];
+
+    }
+
+
+    /* =================================================
+       DISPLAY WORK
+    ================================================= */
+
+    works.forEach(
+        function(work){
+
+            let li =
+                document.createElement("li");
+
+
+            li.innerText =
+                work;
+
+
+            workList.appendChild(li);
+
+        }
+    );
+
+}
+
+
+/* =====================================================
+   LOGOUT
+===================================================== */
+
+function logout(){
+
+    localStorage.removeItem(
+        "currentStaff"
+    );
+
+
+    document.getElementById(
+        "dashboard"
+    ).style.display = "none";
+
+
+    document.getElementById(
+        "loginBox"
+    ).style.display = "block";
+
+
+    document.getElementById(
+        "loginForm"
+    ).reset();
+
+}
+
+
+/* =====================================================
+   AUTO OPEN CURRENT STAFF
+   AFTER PAGE REFRESH
+===================================================== */
+
+window.addEventListener(
+"load",
+function(){
+
+    let currentStaff =
+        JSON.parse(
+            localStorage.getItem(
+                "currentStaff"
+            )
+        );
+
+
+    if(currentStaff){
+
+        openDashboard(
+            currentStaff
+        );
+
+    }
+
+});
+
+</script>
+
+</body>
+
+</html>

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Login - Sugam Hospital</title>
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f8fb;
+        }
+
+        /* Header */
+
+        .header {
+            background-color: #0d6efd;
+            color: white;
+            text-align: center;
+            padding: 25px;
+        }
+
+        .header h1 {
+            margin-bottom: 8px;
+        }
+
+        /* Login Box */
+
+        .login-box {
+            background-color: white;
+            width: 90%;
+            max-width: 450px;
+            margin: 60px auto;
+            padding: 35px;
+            border-radius: 12px;
+
+            box-shadow:
+                0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .admin-icon {
+            text-align: center;
+            font-size: 50px;
+            margin-bottom: 10px;
+        }
+
+        .login-box h2 {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        /* Form */
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: bold;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+
+            border: 1px solid #ccc;
+            border-radius: 6px;
+
+            font-size: 15px;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #0d6efd;
+        }
+
+        /* Login Button */
+
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+
+            background-color: #0d6efd;
+            color: white;
+
+            border: none;
+            border-radius: 6px;
+
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .login-btn:hover {
+            background-color: #084298;
+        }
+
+        /* Back */
+
+        .back {
+            display: block;
+            text-align: center;
+
+            margin-top: 20px;
+
+            text-decoration: none;
+            color: #0d6efd;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <!-- Header -->
+
+    <header class="header">
+
+        <h1>Sugam Hospital</h1>
+
+        <p>Administrator Login</p>
+
+    </header>
+
+
+    <!-- Login Box -->
+
+    <div class="login-box">
+
+
+        <div class="admin-icon">
+            👑
+        </div>
+
+
+        <h2>Admin Login</h2>
+
+
+        <form action="admin.html">
+
+
+            <!-- Username -->
+
+            <div class="form-group">
+
+                <label>
+                    Username
+                </label>
+
+                <input
+                    type="text"
+                    placeholder="Enter admin username"
+                    required
+                >
+
+            </div>
+
+
+            <!-- Password -->
+
+            <div class="form-group">
+
+                <label>
+                    Password
+                </label>
+
+                <input
+                    type="password"
+                    placeholder="Enter password"
+                    required
+                >
+
+            </div>
+
+
+            <!-- Login -->
+
+            <button
+                type="submit"
+                class="login-btn">
+
+                Login
+
+            </button>
+
+
+        </form>
+
+
+        <a
+            href="hospital.html"
+            class="back">
+
+            ← Back to Home
+
+        </a>
+
+
+    </div>
+
+
+</body>
+
+</html>

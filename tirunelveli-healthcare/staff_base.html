@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Staff Portal{% endblock %} | Tirunelveli Healthcare</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+{% block head %}{% endblock %}
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif}
+body{background:#f1f5f9;color:#1e293b}
+.top{background:#0369a1;color:#fff;padding:12px 4%;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:50}
+.top .role{background:#f59e0b;color:#000;font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;margin-left:10px}
+.top .who{font-size:13px;display:flex;align-items:center;gap:12px}
+main{width:94%;max-width:1250px;margin:18px auto 50px}
+h2{font-size:18px;margin:22px 0 10px;color:#0f172a}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.stat .n{font-size:30px;font-weight:800;color:#0369a1}.stat .l{font-size:12px;color:#64748b;font-weight:600;margin-top:2px}
+.stat.warn .n{color:#d97706}.stat.ok .n{color:#16a34a}.stat.bad .n{color:#dc2626}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;margin-top:6px}
+.chartbox{position:relative;height:260px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#e0f2fe;color:#075985;text-align:left;padding:9px 8px;font-size:12px;position:sticky;top:0}
+td{padding:8px;border-bottom:1px solid #e2e8f0;vertical-align:middle}
+.scroll{max-height:420px;overflow:auto;border-radius:8px}
+.btn{border:none;border-radius:6px;padding:7px 12px;font-weight:700;font-size:12px;cursor:pointer;background:#0284c7;color:#fff;text-decoration:none;display:inline-block}
+.btn.g{background:#16a34a}.btn.r{background:#dc2626}.btn.o{background:#d97706}.btn.s{background:#64748b}.btn.out{background:#ef4444}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.p-Available,.p-Completed{background:#dcfce7;color:#15803d}
+.p-Busy,.p-In-Consultation,.p-In-Surgery{background:#fef3c7;color:#b45309}
+.p-On-Leave,.p-Cancelled{background:#fee2e2;color:#b91c1c}
+.p-Booked{background:#e0f2fe;color:#0369a1}.p-Waiting{background:#ede9fe;color:#6d28d9}
+input,select{padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:6px;font-size:13px;width:100%}
+label{font-size:12px;font-weight:700;color:#0369a1;display:block;margin-bottom:3px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.toast{position:fixed;bottom:20px;right:20px;background:#0f172a;color:#fff;padding:12px 18px;border-radius:8px;font-size:13px;z-index:999;display:none;max-width:380px}
+.modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:200;align-items:center;justify-content:center;padding:15px}
+.modal .box{background:#fff;border-radius:12px;padding:20px;width:100%;max-width:760px;max-height:90vh;overflow:auto}
+.muted{color:#64748b;font-size:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><b>🏥 Tirunelveli Healthcare</b><span class="role">{{ p.get_role_display }}</span></div>
+  <div class="who">👤 {{ p.display_name }} &middot; {% if p.hospital %}{{ p.hospital.name }}{% else %}All 40 hospitals{% endif %}
+    <a href="/api/logout/" class="btn out">Logout</a></div>
+</header>
+<main>{% block content %}{% endblock %}</main>
+<div class="toast" id="toast"></div>
+<script>
+async function api(url, data){
+  const opt = data===undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)};
+  const r = await fetch(url, opt);
+  if(r.status===401){ location.href='/staff-login.html'; throw new Error('login'); }
+  const j = await r.json();
+  if(j.status==='error'){ toast('⚠ '+j.message); throw new Error(j.message); }
+  return j;
+}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(window._t);window._t=setTimeout(()=>t.style.display='none',3500)}
+function pill(s){return `<span class="pill p-${String(s).replace(/ /g,'-')}">${s}</span>`}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const _charts={};
+function chart(id,type,labels,datasets,opts){
+  if(_charts[id]) _charts[id].destroy();
+  const el=document.getElementById(id); if(!el) return;
+  _charts[id]=new Chart(el,{type:type,data:{labels:labels,datasets:datasets},
+    options:Object.assign({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:type==='doughnut'||type==='pie'}}},opts||{})});
+}
+const PALETTE=['#0284c7','#16a34a','#f59e0b','#dc2626','#7c3aed','#0891b2','#db2777','#65a30d','#ea580c','#475569'];
+function openModal(id){document.getElementById(id).style.display='flex'}
+function closeModal(id){document.getElementById(id).style.display='none'}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

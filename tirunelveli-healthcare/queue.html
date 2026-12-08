@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Queue Status - Sugam Hospital</title>
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f8fb;
+        }
+
+        .header {
+            background-color: #0d6efd;
+            color: white;
+            text-align: center;
+            padding: 25px;
+        }
+
+        .queue-box {
+            background-color: white;
+            width: 90%;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .queue-box h2 {
+            margin-bottom: 25px;
+        }
+
+        .token-card {
+            background-color: #f4f8fb;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .token-card p {
+            margin-bottom: 8px;
+        }
+
+        .token-number {
+            font-size: 40px;
+            font-weight: bold;
+            color: #0d6efd;
+        }
+
+        .current-token {
+            font-size: 30px;
+            font-weight: bold;
+            color: green;
+        }
+
+        .waiting {
+            margin-top: 20px;
+            font-size: 20px;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e8f5e9;
+            color: green;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .btn {
+            display: inline-block;
+            margin-top: 25px;
+            padding: 12px 25px;
+            background-color: #0d6efd;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <header class="header">
+
+        <h1>Sugam Hospital</h1>
+
+        <p>Live Queue Status</p>
+
+    </header>
+
+
+    <div class="queue-box">
+
+        <h2>
+            Your Queue Status
+        </h2>
+
+
+        <!-- YOUR TOKEN -->
+
+        <div class="token-card">
+
+            <p>
+                Your Token
+            </p>
+
+            <div
+                class="token-number"
+                id="yourToken">
+
+                --
+
+            </div>
+
+        </div>
+
+
+        <!-- CURRENT TOKEN -->
+
+        <div class="token-card">
+
+            <p>
+                Currently Serving
+            </p>
+
+            <div
+                class="current-token"
+                id="currentToken">
+
+                A-43
+
+            </div>
+
+        </div>
+
+
+        <!-- WAITING -->
+
+        <div class="waiting">
+
+            Patients before you:
+
+            <strong id="patientsBefore">
+                3
+            </strong>
+
+        </div>
+
+
+        <!-- STATUS -->
+
+        <div
+            class="status"
+            id="queueStatus">
+
+            Please wait. Your turn is coming.
+
+        </div>
+
+
+        <a
+            href="hospital.html"
+            class="btn">
+
+            Back to Home
+
+        </a>
+
+    </div>
+
+
+
+    <script>
+
+
+        // Get patient's token
+
+        let yourToken =
+            localStorage.getItem("token");
+
+
+        // Display token
+
+        document.getElementById("yourToken")
+            .innerText = yourToken || "--";
+
+
+        // Demo current token
+
+        let currentNumber = 43;
+
+
+        // Get token number
+
+        if (yourToken) {
+
+            let yourNumber =
+                parseInt(yourToken.split("-")[1]);
+
+
+            let waiting =
+                yourNumber - currentNumber;
+
+
+            if (waiting > 0) {
+
+                document.getElementById("patientsBefore")
+                    .innerText = waiting;
+
+
+                document.getElementById("queueStatus")
+                    .innerText =
+                    "Please wait. Your turn is coming.";
+
+            }
+
+
+            else if (waiting === 0) {
+
+                document.getElementById("patientsBefore")
+                    .innerText = 0;
+
+
+                document.getElementById("queueStatus")
+                    .innerText =
+                    "🔔 It is your turn! Please proceed.";
+
+            }
+
+
+            else {
+
+                document.getElementById("patientsBefore")
+                    .innerText = 0;
+
+
+                document.getElementById("queueStatus")
+                    .innerText =
+                    "Your token has already been called.";
+
+            }
+
+        }
+
+
+    </script>
+
+
+</body>
+
+</html>
